@@ -20,9 +20,13 @@
       --accent-text: #4338ca;
       --local-soft: #ecfdf5;
       --local-text: #047857;
+      --success: #10b981;
+      --warning: #f59e0b;
       --danger: #ef4444;
       --danger-soft: #fef2f2;
       --danger-border: #fecaca;
+      --skeleton-base: #eef1f6;
+      --skeleton-shine: #f8fafc;
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
       --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
       --shadow-fab: 0 10px 24px rgba(79, 70, 229, 0.35);
@@ -49,9 +53,13 @@
         --accent-text: #a5b4fc;
         --local-soft: rgba(16, 185, 129, 0.16);
         --local-text: #6ee7b7;
+        --success: #34d399;
+        --warning: #fbbf24;
         --danger: #f87171;
         --danger-soft: rgba(239, 68, 68, 0.14);
         --danger-border: rgba(248, 113, 113, 0.35);
+        --skeleton-base: #1a2234;
+        --skeleton-shine: #253047;
         --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
         --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.45);
         --shadow-fab: 0 10px 24px rgba(99, 102, 241, 0.38);
@@ -83,6 +91,22 @@
       width: 100%;
       max-width: 640px;
       margin: 0 auto;
+    }
+
+    /* 애니메이션 */
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes skeleton-shimmer {
+      0% {
+        background-position: 200% 0;
+      }
+      100% {
+        background-position: -200% 0;
+      }
     }
 
     /* 헤더 */
@@ -136,29 +160,35 @@
     .icon-btn {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       height: 36px;
-      padding: 0 10px;
+      padding: 0 12px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-secondary);
-      font-size: 0.8rem;
-      font-weight: 500;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
       box-shadow: var(--shadow-sm);
       transition: all var(--transition);
     }
 
-    .icon-btn:hover {
+    .icon-btn:hover:not(:disabled) {
       color: var(--text-primary);
       border-color: var(--border-strong);
       background: var(--surface-hover);
       transform: translateY(-1px);
     }
 
-    .icon-btn:active {
+    .icon-btn:active:not(:disabled) {
       transform: scale(0.97);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
     }
 
     .icon-btn svg {
@@ -167,14 +197,9 @@
       flex-shrink: 0;
     }
 
-    .icon-btn-label {
-      display: none;
-    }
-
-    @media (min-width: 480px) {
-      .icon-btn-label {
-        display: inline;
-      }
+    .icon-btn.is-syncing svg {
+      animation: spin 0.85s linear infinite;
+      color: var(--accent);
     }
 
     /* 검색창 */
@@ -250,10 +275,162 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       padding: 0 4px;
       margin-bottom: 12px;
       font-size: 0.82rem;
       color: var(--text-secondary);
+    }
+
+    .sync-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .sync-status-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .sync-status.is-synced .sync-dot {
+      background: var(--success);
+    }
+
+    .sync-status.is-syncing .sync-dot {
+      width: 12px;
+      height: 12px;
+      background: transparent;
+      border: 2px solid var(--border-strong);
+      border-top-color: var(--accent);
+      animation: spin 0.75s linear infinite;
+    }
+
+    .sync-status.is-warning .sync-dot {
+      background: var(--warning);
+    }
+
+    .sync-status.is-error .sync-dot {
+      background: var(--danger);
+    }
+
+    /* 로딩 스켈레톤 UI */
+    .loading-state {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .loading-state.visible {
+      display: flex;
+    }
+
+    .loading-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .spinner {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 2.2px solid var(--border-strong);
+      border-top-color: var(--accent);
+      animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .spinner-xs {
+      display: inline-block;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .skeleton-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .skeleton-box,
+    .skeleton-line {
+      background: linear-gradient(
+        90deg,
+        var(--skeleton-base) 25%,
+        var(--skeleton-shine) 50%,
+        var(--skeleton-base) 75%
+      );
+      background-size: 200% 100%;
+      animation: skeleton-shimmer 1.4s ease-in-out infinite;
+    }
+
+    .skeleton-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      flex-shrink: 0;
+    }
+
+    .skeleton-lines {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .skeleton-line {
+      height: 12px;
+      border-radius: 999px;
+    }
+
+    .skeleton-line.w-60 {
+      width: 60%;
+    }
+
+    .skeleton-line.w-40 {
+      width: 40%;
+      height: 10px;
+    }
+
+    .skeleton-line.w-75 {
+      width: 75%;
+    }
+
+    .skeleton-line.w-50 {
+      width: 50%;
+      height: 10px;
     }
 
     /* 목록 카드 */
@@ -273,13 +450,18 @@
       border-radius: var(--radius-lg);
       padding: 6px 10px 6px 6px;
       box-shadow: var(--shadow-sm);
-      transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition), background-color var(--transition);
+      transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition), background-color var(--transition), opacity var(--transition);
     }
 
     .link-card:hover {
       transform: translateY(-2px);
       box-shadow: var(--shadow-md);
       border-color: var(--border-strong);
+    }
+
+    .link-card.is-deleting {
+      opacity: 0.58;
+      pointer-events: none;
     }
 
     .link-anchor {
@@ -390,14 +572,24 @@
       transition: all var(--transition);
     }
 
-    .delete-btn:hover {
+    .delete-btn:hover:not(:disabled) {
       background: var(--danger-soft);
       color: var(--danger);
       border-color: var(--danger-border);
     }
 
-    .delete-btn:active {
+    .delete-btn:active:not(:disabled) {
       transform: scale(0.92);
+    }
+
+    .delete-btn:disabled {
+      cursor: not-allowed;
+    }
+
+    .delete-btn.is-loading {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
     }
 
     .delete-btn svg {
@@ -405,7 +597,7 @@
       height: 18px;
     }
 
-    /* 빈 화면 */
+    /* 빈 화면 / 오류 화면 */
     .empty-state {
       display: none;
       text-align: center;
@@ -439,6 +631,15 @@
       color: var(--text-secondary);
     }
 
+    .empty-action {
+      margin-top: 16px;
+      display: none;
+    }
+
+    .empty-action.visible {
+      display: inline-flex;
+    }
+
     /* 우측 하단 (+) 플로팅 버튼 */
     .fab {
       position: fixed;
@@ -455,17 +656,22 @@
       justify-content: center;
       cursor: pointer;
       box-shadow: var(--shadow-fab);
-      transition: transform var(--transition), background-color var(--transition), box-shadow var(--transition);
+      transition: transform var(--transition), background-color var(--transition), box-shadow var(--transition), opacity var(--transition);
       z-index: 20;
     }
 
-    .fab:hover {
+    .fab:hover:not(:disabled) {
       background: var(--accent-hover);
       transform: translateY(-2px) scale(1.04);
     }
 
-    .fab:active {
+    .fab:active:not(:disabled) {
       transform: scale(0.95);
+    }
+
+    .fab:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
     .fab svg {
@@ -538,9 +744,14 @@
       transition: background var(--transition), color var(--transition);
     }
 
-    .modal-close:hover {
+    .modal-close:hover:not(:disabled) {
       background: var(--surface-hover);
       color: var(--text-primary);
+    }
+
+    .modal-close:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .form-group {
@@ -574,6 +785,11 @@
       box-shadow: 0 0 0 3px var(--accent-soft);
     }
 
+    .form-input:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
     .form-hint {
       font-size: 0.78rem;
       color: var(--text-secondary);
@@ -599,6 +815,10 @@
     }
 
     .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
       height: 42px;
       padding: 0 18px;
       border-radius: var(--radius-sm);
@@ -610,8 +830,13 @@
       transition: all var(--transition);
     }
 
-    .btn:active {
+    .btn:active:not(:disabled) {
       transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
     }
 
     .btn-secondary {
@@ -620,7 +845,7 @@
       color: var(--text-secondary);
     }
 
-    .btn-secondary:hover {
+    .btn-secondary:hover:not(:disabled) {
       background: var(--surface-hover);
       color: var(--text-primary);
     }
@@ -630,7 +855,7 @@
       color: #ffffff;
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background: var(--accent-hover);
     }
 
@@ -661,18 +886,6 @@
       opacity: 1;
       transform: translate(-50%, 0);
     }
-
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
   </style>
 </head>
 <body>
@@ -688,25 +901,15 @@
       </div>
 
       <div class="header-actions">
-        <button type="button" id="exportBtn" class="icon-btn" title="JSON 파일로 내보내기" aria-label="JSON 파일로 내보내기">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
+        <button type="button" id="syncBtn" class="icon-btn" title="구글 시트에서 최신 목록 불러오기" aria-label="구글 시트와 동기화">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10" />
+            <polyline points="1 20 1 14 7 14" />
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10" />
+            <path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14" />
           </svg>
-          <span class="icon-btn-label">내보내기</span>
+          <span>동기화</span>
         </button>
-
-        <button type="button" id="importBtn" class="icon-btn" title="JSON 파일에서 가져오기" aria-label="JSON 파일에서 가져오기">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="17 8 12 3 7 8" />
-            <line x1="12" y1="3" x2="12" y2="15" />
-          </svg>
-          <span class="icon-btn-label">가져오기</span>
-        </button>
-
-        <input type="file" id="importFileInput" accept=".json,application/json" class="sr-only" />
       </div>
     </header>
 
@@ -731,14 +934,46 @@
       </button>
     </section>
 
-    <!-- 카운트 표시 -->
+    <!-- 카운트 및 동기화 상태 표시 -->
     <div class="meta-bar">
       <span id="itemCount">총 0개</span>
-      <span>클릭 시 새 탭으로 열림</span>
+      <span id="syncStatus" class="sync-status" aria-live="polite">
+        <span class="sync-dot" aria-hidden="true"></span>
+        <span id="syncStatusText" class="sync-status-text">대기 중</span>
+      </span>
     </div>
 
     <!-- 메인 목록 -->
     <main>
+      <!-- 최초 로딩 스켈레톤 UI -->
+      <div id="loadingState" class="loading-state" role="status" aria-live="polite">
+        <div class="loading-banner">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>구글 시트와 동기화 중...</span>
+        </div>
+        <div class="skeleton-card" aria-hidden="true">
+          <div class="skeleton-box"></div>
+          <div class="skeleton-lines">
+            <div class="skeleton-line w-60"></div>
+            <div class="skeleton-line w-40"></div>
+          </div>
+        </div>
+        <div class="skeleton-card" aria-hidden="true">
+          <div class="skeleton-box"></div>
+          <div class="skeleton-lines">
+            <div class="skeleton-line w-75"></div>
+            <div class="skeleton-line w-50"></div>
+          </div>
+        </div>
+        <div class="skeleton-card" aria-hidden="true">
+          <div class="skeleton-box"></div>
+          <div class="skeleton-lines">
+            <div class="skeleton-line w-60"></div>
+            <div class="skeleton-line w-40"></div>
+          </div>
+        </div>
+      </div>
+
       <ul id="linkList" class="link-list"></ul>
 
       <div id="emptyState" class="empty-state">
@@ -748,6 +983,7 @@
         </svg>
         <p id="emptyTitle" class="empty-title">등록된 항목이 없습니다</p>
         <p id="emptyDesc" class="empty-desc">오른쪽 아래 + 버튼을 눌러 HTML 파일이나 웹 링크를 추가해 보세요.</p>
+        <button type="button" id="retryBtn" class="btn btn-secondary empty-action">다시 불러오기</button>
       </div>
     </main>
   </div>
@@ -802,7 +1038,7 @@
 
         <div class="modal-actions">
           <button type="button" id="cancelModalBtn" class="btn btn-secondary">취소</button>
-          <button type="submit" class="btn btn-primary">저장하기</button>
+          <button type="submit" id="submitModalBtn" class="btn btn-primary">저장하기</button>
         </div>
       </form>
     </div>
@@ -812,35 +1048,25 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwadx6qkZTD-bguNNb7Zh_-ZrC_-6ZI__z-dfwpOB7cuKmMZeFCjzJSTOxCeLeOfCbrkw/exec";
+
     (() => {
       'use strict';
 
-      const STORAGE_KEY = 'han8051_project_hub_links_v1';
-
-      const DEFAULT_ITEMS = [
-        {
-          id: 'sample-1',
-          title: '내 GitHub 블로그',
-          url: 'https://han8051.github.io'
-        },
-        {
-          id: 'sample-2',
-          title: '프로젝트 1 · 할 일 관리 (로컬 HTML)',
-          url: './todo.html'
-        },
-        {
-          id: 'sample-3',
-          title: '프로젝트 2 · 이미지 갤러리 (하위 폴더)',
-          url: 'sub/gallery.html'
-        }
-      ];
+      const CACHE_KEY = 'han8051_project_hub_sheets_cache_v1';
 
       // DOM 요소 참조
       const linkListEl = document.getElementById('linkList');
+      const loadingStateEl = document.getElementById('loadingState');
       const emptyStateEl = document.getElementById('emptyState');
       const emptyTitleEl = document.getElementById('emptyTitle');
       const emptyDescEl = document.getElementById('emptyDesc');
+      const retryBtn = document.getElementById('retryBtn');
       const itemCountEl = document.getElementById('itemCount');
+
+      const syncBtn = document.getElementById('syncBtn');
+      const syncStatusEl = document.getElementById('syncStatus');
+      const syncStatusTextEl = document.getElementById('syncStatusText');
 
       const searchInput = document.getElementById('searchInput');
       const searchClearBtn = document.getElementById('searchClearBtn');
@@ -849,71 +1075,117 @@
       const addModal = document.getElementById('addModal');
       const closeModalBtn = document.getElementById('closeModalBtn');
       const cancelModalBtn = document.getElementById('cancelModalBtn');
+      const submitModalBtn = document.getElementById('submitModalBtn');
       const addForm = document.getElementById('addForm');
       const titleInput = document.getElementById('titleInput');
       const urlInput = document.getElementById('urlInput');
       const formErrorEl = document.getElementById('formError');
-
-      const exportBtn = document.getElementById('exportBtn');
-      const importBtn = document.getElementById('importBtn');
-      const importFileInput = document.getElementById('importFileInput');
       const toastEl = document.getElementById('toast');
 
+      // 애플리케이션 상태
       let items = [];
+      let isSyncing = false;
+      let isSubmitting = false;
+      let hasInitialLoadFinished = false;
+      let lastFetchError = null;
+      let syncToken = 0;
       let toastTimer = null;
+      const deletingIds = new Set();
 
-      // 고유 ID 생성
-      function generateId() {
-        return 'item-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+      // API URL 설정 여부 검사
+      function isApiConfigured() {
+        const trimmed = typeof GAS_API_URL === 'string' ? GAS_API_URL.trim() : '';
+        return Boolean(
+          trimmed &&
+          trimmed !== '여기에_발급받은_웹앱_URL_입력' &&
+          /^https?:\/\//i.test(trimmed)
+        );
       }
 
-      // 외부 URL 여부 판별
+      // 외부 URL 여부 판별 (http/https -> URL, 상대경로 .html 등 -> HTML)
       function isExternalUrl(url) {
-        return /^https?:\/\//i.test(url.trim());
+        return /^https?:\/\//i.test(String(url).trim());
       }
 
       // 위험한 프로토콜 차단 (상대경로 및 http/https만 허용)
       function isSafeUrl(rawUrl) {
-        const trimmed = rawUrl.trim();
+        const trimmed = String(rawUrl).trim();
         if (!trimmed) return false;
         if (/^(javascript|data|vbscript):/i.test(trimmed)) return false;
         return true;
       }
 
-      // localStorage에서 목록 불러오기 (최초 접속 시 샘플 데이터 초기화)
-      function loadItems() {
+      // 단일 항목 정규화
+      function normalizeItem(entry) {
+        if (!entry || typeof entry !== 'object') return null;
+        const id = entry.id !== undefined && entry.id !== null ? String(entry.id).trim() : '';
+        const title = entry.title !== undefined && entry.title !== null ? String(entry.title).trim() : '';
+        const url = entry.url !== undefined && entry.url !== null ? String(entry.url).trim() : '';
+        if (!id || !title || !isSafeUrl(url)) return null;
+        return { id, title, url };
+      }
+
+      // 목록 배열 정규화
+      function normalizeItems(rawList) {
+        if (!Array.isArray(rawList)) return [];
+        return rawList.map(normalizeItem).filter(Boolean);
+      }
+
+      // 로컬 캐시 불러오기 (Stale-While-Revalidate)
+      function loadCache() {
         try {
-          const saved = localStorage.getItem(STORAGE_KEY);
-          if (saved === null) {
-            const initial = DEFAULT_ITEMS.map((item) => ({ ...item }));
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
-            return initial;
+          const raw = localStorage.getItem(CACHE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return { items: normalizeItems(parsed), updatedAt: null };
           }
-          const parsed = JSON.parse(saved);
-          if (!Array.isArray(parsed)) {
-            return DEFAULT_ITEMS.map((item) => ({ ...item }));
+          if (parsed && Array.isArray(parsed.items)) {
+            return {
+              items: normalizeItems(parsed.items),
+              updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : null
+            };
           }
-          return parsed
-            .filter((item) => item && typeof item.title === 'string' && typeof item.url === 'string' && isSafeUrl(item.url))
-            .map((item) => ({
-              id: typeof item.id === 'string' && item.id ? item.id : generateId(),
-              title: item.title.trim(),
-              url: item.url.trim()
-            }));
+          return null;
         } catch (err) {
-          console.error('데이터를 불러오는 중 오류가 발생했습니다:', err);
-          return DEFAULT_ITEMS.map((item) => ({ ...item }));
+          console.error('로컬 캐시 읽기 실패:', err);
+          return null;
         }
       }
 
-      // localStorage에 저장
-      function saveItems() {
+      // 로컬 캐시 저장
+      function saveCache(list) {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+          localStorage.setItem(
+            CACHE_KEY,
+            JSON.stringify({
+              items: list,
+              updatedAt: Date.now()
+            })
+          );
         } catch (err) {
-          console.error('데이터 저장 실패:', err);
-          showToast('브라우저 저장 공간에 기록할 수 없습니다.');
+          console.error('로컬 캐시 저장 실패:', err);
         }
+      }
+
+      // 시간 포맷 (HH:MM)
+      function formatTime(date) {
+        const hh = String(date.getHours()).padStart(2, '0');
+        const mm = String(date.getMinutes()).padStart(2, '0');
+        return `${hh}:${mm}`;
+      }
+
+      // 동기화 상태 표시 갱신
+      function setSyncStatus(state, message) {
+        syncStatusEl.className = `sync-status is-${state}`;
+        syncStatusTextEl.textContent = message;
+      }
+
+      // 헤더 동기화 버튼 로딩 상태
+      function setSyncButtonLoading(loading) {
+        syncBtn.disabled = loading;
+        syncBtn.classList.toggle('is-syncing', loading);
+        syncBtn.setAttribute('aria-busy', String(loading));
       }
 
       // 토스트 알림 표시
@@ -923,7 +1195,23 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           toastEl.classList.remove('visible');
-        }, 2400);
+        }, 2600);
+      }
+
+      // 안전한 JSON 응답 파싱
+      async function parseJsonResponse(response) {
+        const text = await response.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (err) {
+          throw new Error('서버 응답이 올바른 JSON 형식이 아닙니다. 웹앱 배포 권한을 확인해 주세요.');
+        }
+
+        if (!response.ok || !data || data.status !== 'success') {
+          throw new Error((data && data.message) || `서버 요청에 실패했습니다. (HTTP ${response.status})`);
+        }
+        return data;
       }
 
       // SVG 아이콘 생성 도우미
@@ -976,6 +1264,16 @@
         const query = searchInput.value.trim().toLowerCase();
         searchClearBtn.classList.toggle('visible', query.length > 0);
 
+        const showInitialSkeleton = isSyncing && items.length === 0 && !hasInitialLoadFinished;
+        loadingStateEl.classList.toggle('visible', showInitialSkeleton);
+
+        if (showInitialSkeleton) {
+          itemCountEl.textContent = '불러오는 중...';
+          linkListEl.textContent = '';
+          emptyStateEl.classList.remove('visible');
+          return;
+        }
+
         const filtered = query
           ? items.filter((item) => item.title.toLowerCase().includes(query))
           : items;
@@ -990,7 +1288,13 @@
 
         if (filtered.length === 0) {
           emptyStateEl.classList.add('visible');
-          if (items.length === 0) {
+          retryBtn.classList.remove('visible');
+
+          if (items.length === 0 && lastFetchError) {
+            emptyTitleEl.textContent = '구글 시트와 연결할 수 없습니다';
+            emptyDescEl.textContent = lastFetchError;
+            retryBtn.classList.add('visible');
+          } else if (items.length === 0) {
             emptyTitleEl.textContent = '등록된 항목이 없습니다';
             emptyDescEl.textContent = '오른쪽 아래 + 버튼을 눌러 HTML 파일이나 웹 링크를 추가해 보세요.';
           } else {
@@ -1006,9 +1310,13 @@
 
         filtered.forEach((item) => {
           const external = isExternalUrl(item.url);
+          const isDeleting = deletingIds.has(item.id);
 
           const li = document.createElement('li');
-          li.className = 'link-card';
+          li.className = `link-card${isDeleting ? ' is-deleting' : ''}`;
+          if (isDeleting) {
+            li.setAttribute('aria-busy', 'true');
+          }
 
           const anchor = document.createElement('a');
           anchor.className = 'link-anchor';
@@ -1045,11 +1353,22 @@
 
           const deleteBtn = document.createElement('button');
           deleteBtn.type = 'button';
-          deleteBtn.className = 'delete-btn';
-          deleteBtn.title = `${item.title} 삭제`;
-          deleteBtn.setAttribute('aria-label', `${item.title} 항목 삭제`);
-          deleteBtn.appendChild(createSvgElement('minus'));
-          deleteBtn.addEventListener('click', () => handleDelete(item.id));
+          deleteBtn.className = `delete-btn${isDeleting ? ' is-loading' : ''}`;
+          deleteBtn.disabled = isDeleting;
+
+          if (isDeleting) {
+            deleteBtn.title = '삭제 처리 중...';
+            deleteBtn.setAttribute('aria-label', `${item.title} 삭제 중`);
+            const spinner = document.createElement('span');
+            spinner.className = 'spinner-xs';
+            spinner.setAttribute('aria-hidden', 'true');
+            deleteBtn.appendChild(spinner);
+          } else {
+            deleteBtn.title = `${item.title} 삭제`;
+            deleteBtn.setAttribute('aria-label', `${item.title} 항목 삭제`);
+            deleteBtn.appendChild(createSvgElement('minus'));
+            deleteBtn.addEventListener('click', () => handleDelete(item.id));
+          }
 
           li.append(anchor, deleteBtn);
           fragment.appendChild(li);
@@ -1058,22 +1377,152 @@
         linkListEl.appendChild(fragment);
       }
 
-      // 항목 삭제
-      function handleDelete(id) {
+      // 구글 시트 목록 불러오기 (GET)
+      async function fetchItems({ isManual = false, silentToast = false } = {}) {
+        if (!isApiConfigured()) {
+          hasInitialLoadFinished = true;
+          lastFetchError = 'index.html 상단의 GAS_API_URL에 발급받은 Google Apps Script 웹앱 URL을 입력해 주세요.';
+          setSyncStatus('warning', 'API URL 설정 필요');
+          renderList();
+          if (isManual) {
+            showToast('GAS_API_URL에 웹앱 주소를 먼저 설정해 주세요.');
+          }
+          return false;
+        }
+
+        if (isSyncing && isManual) return false;
+
+        const currentToken = ++syncToken;
+        isSyncing = true;
+        lastFetchError = null;
+        setSyncButtonLoading(true);
+        setSyncStatus('syncing', '구글 시트와 동기화 중...');
+        renderList();
+
+        try {
+          const response = await fetch(GAS_API_URL);
+          const result = await parseJsonResponse(response);
+
+          if (!Array.isArray(result.data)) {
+            throw new Error('서버에서 목록 배열(data)을 반환하지 않았습니다.');
+          }
+
+          // 도중에 추가/삭제가 발생해 더 최신 상태가 된 경우 오래된 응답 무시
+          if (currentToken !== syncToken) {
+            return true;
+          }
+
+          items = normalizeItems(result.data);
+          saveCache(items);
+          hasInitialLoadFinished = true;
+          lastFetchError = null;
+          setSyncStatus('synced', `동기화됨 · ${formatTime(new Date())}`);
+
+          if (isManual && !silentToast) {
+            showToast(`구글 시트와 동기화 완료 (총 ${items.length}개)`);
+          }
+          return true;
+        } catch (err) {
+          console.error('구글 시트 목록 불러오기 실패:', err);
+          hasInitialLoadFinished = true;
+          const errorMessage = err && err.message ? err.message : '네트워크 오류가 발생했습니다.';
+          lastFetchError = errorMessage;
+
+          if (items.length > 0) {
+            setSyncStatus('warning', '동기화 실패 · 캐시 표시 중');
+            if (isManual || !silentToast) {
+              showToast('구글 시트 연결 실패: 저장된 캐시를 표시합니다.');
+            }
+          } else {
+            setSyncStatus('error', '동기화 실패');
+            if (isManual) {
+              showToast('동기화에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+            }
+          }
+          return false;
+        } finally {
+          isSyncing = false;
+          setSyncButtonLoading(false);
+          renderList();
+        }
+      }
+
+      // 항목 삭제 (POST - text/plain)
+      async function handleDelete(id) {
+        if (deletingIds.has(id)) return;
+
+        if (!isApiConfigured()) {
+          showToast('GAS_API_URL에 웹앱 주소를 먼저 설정해 주세요.');
+          return;
+        }
+
         const target = items.find((item) => item.id === id);
         if (!target) return;
 
-        const ok = confirm(`"${target.title}" 항목을 삭제할까요?`);
+        const ok = confirm(`"${target.title}" 항목을 구글 시트에서 삭제할까요?`);
         if (!ok) return;
 
-        items = items.filter((item) => item.id !== id);
-        saveItems();
+        deletingIds.add(id);
+        setSyncStatus('syncing', '항목 삭제 중...');
         renderList();
-        showToast('항목이 삭제되었습니다.');
+
+        try {
+          const response = await fetch(GAS_API_URL, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8'
+            },
+            body: JSON.stringify({ action: 'delete', id })
+          });
+
+          const result = await parseJsonResponse(response);
+          syncToken++;
+
+          if (Array.isArray(result.data)) {
+            items = normalizeItems(result.data);
+          } else {
+            items = items.filter((item) => item.id !== id);
+          }
+
+          saveCache(items);
+          setSyncStatus('synced', `동기화됨 · ${formatTime(new Date())}`);
+          showToast('항목이 삭제되었습니다.');
+        } catch (err) {
+          console.error('항목 삭제 실패:', err);
+          setSyncStatus('error', '삭제 요청 실패');
+          showToast(err && err.message ? `삭제 실패: ${err.message}` : '삭제에 실패했습니다.');
+        } finally {
+          deletingIds.delete(id);
+          renderList();
+        }
+      }
+
+      // 모달 제출 버튼 및 입력 잠금 제어
+      function setModalSubmitting(submitting) {
+        isSubmitting = submitting;
+        titleInput.disabled = submitting;
+        urlInput.disabled = submitting;
+        cancelModalBtn.disabled = submitting;
+        closeModalBtn.disabled = submitting;
+        submitModalBtn.disabled = submitting;
+        openModalBtn.disabled = submitting;
+
+        submitModalBtn.textContent = '';
+        if (submitting) {
+          const spinner = document.createElement('span');
+          spinner.className = 'spinner-xs';
+          spinner.setAttribute('aria-hidden', 'true');
+          const label = document.createElement('span');
+          label.textContent = '저장 중...';
+          submitModalBtn.append(spinner, label);
+        } else {
+          submitModalBtn.textContent = '저장하기';
+        }
       }
 
       // 모달 열기 / 닫기
       function openModal() {
+        if (isSubmitting) return;
         addForm.reset();
         hideFormError();
         addModal.classList.add('open');
@@ -1082,6 +1531,7 @@
       }
 
       function closeModal() {
+        if (isSubmitting) return;
         addModal.classList.remove('open');
         addModal.setAttribute('aria-hidden', 'true');
         openModalBtn.focus();
@@ -1097,9 +1547,11 @@
         formErrorEl.classList.remove('visible');
       }
 
-      // 항목 추가 저장
-      function handleAddSubmit(event) {
+      // 항목 추가 저장 (POST - text/plain)
+      async function handleAddSubmit(event) {
         event.preventDefault();
+        if (isSubmitting) return;
+
         hideFormError();
 
         const title = titleInput.value.trim();
@@ -1123,84 +1575,70 @@
           return;
         }
 
-        items.unshift({
-          id: generateId(),
-          title,
-          url
-        });
+        if (!isApiConfigured()) {
+          showFormError('GAS_API_URL에 발급받은 Google Apps Script 웹앱 URL을 입력해 주세요.');
+          return;
+        }
 
-        saveItems();
-        searchInput.value = '';
-        renderList();
-        closeModal();
-        showToast('새 항목이 추가되었습니다.');
-      }
+        setModalSubmitting(true);
+        setSyncStatus('syncing', '구글 시트에 저장 중...');
 
-      // JSON 내보내기
-      function handleExport() {
-        const payload = JSON.stringify(items, null, 2);
-        const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
-        const objectUrl = URL.createObjectURL(blob);
+        let savedSuccessfully = false;
 
-        const today = new Date();
-        const yyyy = today.getFullYear();
-        const mm = String(today.getMonth() + 1).padStart(2, '0');
-        const dd = String(today.getDate()).padStart(2, '0');
+        try {
+          const response = await fetch(GAS_API_URL, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8'
+            },
+            body: JSON.stringify({ action: 'add', title, url })
+          });
 
-        const link = document.createElement('a');
-        link.href = objectUrl;
-        link.download = `han8051-links-${yyyy}${mm}${dd}.json`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(objectUrl);
+          const result = await parseJsonResponse(response);
+          syncToken++;
 
-        showToast(`총 ${items.length}개 항목을 JSON으로 내보냈습니다.`);
-      }
-
-      // JSON 가져오기
-      function handleImportFile(event) {
-        const file = event.target.files && event.target.files[0];
-        event.target.value = '';
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(String(reader.result));
-            if (!Array.isArray(parsed)) {
-              throw new Error('배열 형식의 JSON 파일이 아닙니다.');
+          if (Array.isArray(result.data)) {
+            items = normalizeItems(result.data);
+            saveCache(items);
+          } else if (result.data && typeof result.data === 'object' && result.data.id !== undefined && result.data.id !== null) {
+            const created = normalizeItem({
+              id: result.data.id,
+              title: result.data.title || title,
+              url: result.data.url || url
+            });
+            if (created) {
+              items.unshift(created);
+              saveCache(items);
             }
-
-            const validItems = parsed
-              .filter((entry) => entry && typeof entry.title === 'string' && typeof entry.url === 'string')
-              .map((entry) => ({
-                id: typeof entry.id === 'string' && entry.id.trim() ? entry.id.trim() : generateId(),
-                title: entry.title.trim(),
-                url: entry.url.trim()
-              }))
-              .filter((entry) => entry.title && isSafeUrl(entry.url));
-
-            if (validItems.length === 0 && parsed.length > 0) {
-              throw new Error('유효한 링크 항목을 찾을 수 없습니다.');
+          } else if (result.id !== undefined && result.id !== null) {
+            const created = normalizeItem({ id: result.id, title, url });
+            if (created) {
+              items.unshift(created);
+              saveCache(items);
             }
-
-            const ok = confirm(
-              `파일에서 ${validItems.length}개의 항목을 불러왔습니다.\n현재 목록을 덮어쓰고 복원할까요?`
-            );
-            if (!ok) return;
-
-            items = validItems;
-            saveItems();
-            searchInput.value = '';
-            renderList();
-            showToast(`${validItems.length}개 항목을 복원했습니다.`);
-          } catch (err) {
-            alert('JSON 파일을 불러오지 못했습니다.\n올바른 백업 파일인지 확인해 주세요.');
-            console.error(err);
+          } else {
+            // 서버 응답에 새 항목 ID나 전체 목록이 없는 경우 최신 목록을 다시 동기화
+            await fetchItems({ isManual: false, silentToast: true });
           }
-        };
-        reader.readAsText(file, 'utf-8');
+
+          hasInitialLoadFinished = true;
+          lastFetchError = null;
+          searchInput.value = '';
+          setSyncStatus('synced', `동기화됨 · ${formatTime(new Date())}`);
+          renderList();
+          savedSuccessfully = true;
+          showToast('새 항목이 구글 시트에 추가되었습니다.');
+        } catch (err) {
+          console.error('항목 추가 실패:', err);
+          const msg = err && err.message ? err.message : '저장에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+          showFormError(msg);
+          setSyncStatus('error', '저장 요청 실패');
+        } finally {
+          setModalSubmitting(false);
+          if (savedSuccessfully) {
+            closeModal();
+          }
+        }
       }
 
       // 이벤트 바인딩
@@ -1210,6 +1648,9 @@
         searchInput.focus();
         renderList();
       });
+
+      syncBtn.addEventListener('click', () => fetchItems({ isManual: true }));
+      retryBtn.addEventListener('click', () => fetchItems({ isManual: true }));
 
       openModalBtn.addEventListener('click', openModal);
       closeModalBtn.addEventListener('click', closeModal);
@@ -1228,13 +1669,17 @@
         }
       });
 
-      exportBtn.addEventListener('click', handleExport);
-      importBtn.addEventListener('click', () => importFileInput.click());
-      importFileInput.addEventListener('change', handleImportFile);
+      // 앱 초기화 (Stale-While-Revalidate: 캐시 선표시 -> 백그라운드 최신 동기화)
+      function initApp() {
+        const cached = loadCache();
+        if (cached && cached.items.length > 0) {
+          items = cached.items;
+          renderList();
+        }
+        fetchItems({ isManual: false, silentToast: true });
+      }
 
-      // 앱 초기화
-      items = loadItems();
-      renderList();
+      initApp();
     })();
   </script>
 </body>
