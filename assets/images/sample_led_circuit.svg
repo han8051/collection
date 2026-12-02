@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 260" width="680" height="260">
+  <defs>
+    <style>
+      .title { font: 700 15px 'Malgun Gothic', '맑은 고딕', sans-serif; fill: #0f172a; }
+      .label { font: 600 12px 'Malgun Gothic', '맑은 고딕', sans-serif; fill: #1e293b; }
+      .pin { font: 600 11px 'Consolas', 'Malgun Gothic', monospace; fill: #f8fafc; }
+      .note { font: 500 11px 'Malgun Gothic', '맑은 고딕', sans-serif; fill: #475569; }
+    </style>
+  </defs>
+  <rect width="680" height="260" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="32" class="title">예시 회로도: Raspberry Pi Pico GP15 - 330Ω 저항 - LED 연결</text>
+
+  <!-- Pico Board -->
+  <rect x="40" y="60" width="165" height="165" rx="8" fill="#0f766e" stroke="#115e59" stroke-width="2"/>
+  <text x="122" y="92" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-size="13" font-weight="700" fill="#ffffff">Raspberry Pi Pico</text>
+  <rect x="78" y="106" width="88" height="46" rx="4" fill="#1e293b"/>
+  <text x="122" y="133" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#e2e8f0">RP2040</text>
+
+  <!-- Pins -->
+  <rect x="155" y="164" width="50" height="20" rx="3" fill="#dc2626"/>
+  <text x="180" y="178" text-anchor="middle" class="pin">GP15</text>
+
+  <rect x="155" y="194" width="50" height="20" rx="3" fill="#0f172a"/>
+  <text x="180" y="208" text-anchor="middle" class="pin">GND</text>
+
+  <!-- Wire from GP15 to Resistor -->
+  <line x1="205" y1="174" x2="290" y2="174" stroke="#dc2626" stroke-width="3"/>
+  <text x="248" y="165" text-anchor="middle" class="note">3.3V 출력</text>
+
+  <!-- Resistor 330 Ohm -->
+  <rect x="290" y="160" width="96" height="28" rx="6" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
+  <line x1="308" y1="160" x2="308" y2="188" stroke="#ea580c" stroke-width="5"/>
+  <line x1="324" y1="160" x2="324" y2="188" stroke="#ea580c" stroke-width="5"/>
+  <line x1="340" y1="160" x2="340" y2="188" stroke="#78350f" stroke-width="5"/>
+  <line x1="364" y1="160" x2="364" y2="188" stroke="#ca8a04" stroke-width="4"/>
+  <text x="338" y="148" text-anchor="middle" class="label">저항 R = 330 Ω</text>
+
+  <!-- Wire Resistor to LED -->
+  <line x1="386" y1="174" x2="470" y2="174" stroke="#dc2626" stroke-width="3"/>
+
+  <!-- LED Symbol -->
+  <circle cx="515" cy="174" r="28" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+  <polygon points="502,160 502,188 526,174" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/>
+  <line x1="528" y1="160" x2="528" y2="188" stroke="#991b1b" stroke-width="2.5"/>
+  <text x="515" y="135" text-anchor="middle" class="label">적색 LED (+ / -)</text>
+  <text x="488" y="167" text-anchor="end" class="note">Anode(+)</text>
+  <text x="546" y="167" text-anchor="start" class="note">Cathode(-)</text>
+
+  <!-- Return Wire to GND -->
+  <polyline points="543,174 610,174 610,204 205,204" fill="none" stroke="#1e293b" stroke-width="3"/>
+  <text x="420" y="224" text-anchor="middle" class="note">전류 경로: GP15 → 330Ω 저항 → LED(+) → LED(-) → GND (약 4mA)</text>
+</svg>
