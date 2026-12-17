@@ -1,0 +1,4936 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark" data-hand="right">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#14161a" />
+<title>UrbanSketch Studio — 어반 & 사물 스케치</title>
+<style>
+:root {
+  --bg-app: #14161a;
+  --bg-stage: #1c1f25;
+  --bg-panel: rgba(24, 27, 33, 0.90);
+  --bg-panel-solid: #1b1e24;
+  --bg-card: rgba(38, 42, 52, 0.85);
+  --bg-hover: rgba(255, 255, 255, 0.08);
+  --bg-active: rgba(66, 165, 245, 0.22);
+  --border: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --text: #eef1f6;
+  --text-muted: #9aa3b2;
+  --accent: #4dabf7;
+  --accent-strong: #228be6;
+  --lock-green: #12b886;
+  --lock-green-bg: rgba(18, 184, 134, 0.20);
+  --edit-amber: #f59f00;
+  --edit-amber-bg: rgba(245, 159, 0, 0.22);
+  --danger: #fa5252;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+[data-theme="light"] {
+  --bg-app: #e7eaef;
+  --bg-stage: #dce1e8;
+  --bg-panel: rgba(255, 255, 255, 0.92);
+  --bg-panel-solid: #ffffff;
+  --bg-card: rgba(241, 244, 249, 0.95);
+  --bg-hover: rgba(15, 23, 42, 0.06);
+  --bg-active: rgba(34, 139, 230, 0.14);
+  --border: rgba(15, 23, 42, 0.11);
+  --border-strong: rgba(15, 23, 42, 0.22);
+  --text: #18202c;
+  --text-muted: #5c6676;
+  --accent: #1c7ed6;
+  --accent-strong: #1971c2;
+  --lock-green: #099268;
+  --lock-green-bg: rgba(9, 146, 104, 0.14);
+  --edit-amber: #d9480f;
+  --edit-amber-bg: rgba(217, 72, 15, 0.15);
+  --shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-app);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", Roboto, sans-serif;
+  font-size: 13px;
+  overscroll-behavior: none;
+}
+
+input[type="text"], input[type="number"], select {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* ===== CANVAS STAGE ===== */
+#stage {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-stage);
+  background-image: radial-gradient(rgba(128,128,128,0.16) 1px, transparent 1px);
+  background-size: 20px 20px;
+  touch-action: none;
+  overflow: hidden;
+  cursor: crosshair;
+}
+
+#stage.mode-edit { cursor: grab; }
+#stage.mode-edit:active { cursor: grabbing; }
+#stage.mode-view { cursor: grab; }
+#stage.mode-view:active { cursor: grabbing; }
+
+#artboard {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center center;
+  box-shadow: 0 14px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  will-change: transform;
+}
+
+#canvas-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.art-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+#layer-paper   { z-index: 10; }
+#layer-photo   { z-index: 20; }
+#layer-sketch  { z-index: 30; }
+#layer-ink     { z-index: 40; }
+#layer-tone    { z-index: 50; }
+#layer-preview { z-index: 55; }
+
+/* Split Compare Layer */
+#split-photo-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 62;
+  pointer-events: none;
+  display: none;
+}
+#split-photo-canvas.active { display: block; }
+
+#split-divider {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(0,0,0,0.6);
+  z-index: 120;
+  display: none;
+  touch-action: none;
+  cursor: ew-resize;
+}
+#split-divider.active { display: block; }
+
+#split-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--accent-strong);
+  color: #fff;
+  border: 2px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.split-tag {
+  position: fixed;
+  top: calc(var(--safe-top) + 62px);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.65);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  z-index: 118;
+  pointer-events: none;
+  display: none;
+}
+.split-tag.active { display: block; }
+#split-tag-left { left: 16px; }
+#split-tag-right { right: 16px; }
+
+/* Guide SVG Overlay */
+#guide-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  z-index: 70;
+  touch-action: none;
+}
+#guide-svg.locked {
+  pointer-events: none;
+}
+#guide-svg.locked .guide-handle-group {
+  opacity: 0.15;
+  pointer-events: none;
+}
+.guide-handle {
+  cursor: move;
+  pointer-events: all;
+}
+
+/* ===== FLOATING TOP BAR ===== */
+#top-bar {
+  position: fixed;
+  top: calc(var(--safe-top) + 10px);
+  left: calc(var(--safe-left) + 10px);
+  right: calc(var(--safe-right) + 10px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 200;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.pill-group {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow);
+}
+
+.icon-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s, transform 0.1s;
+  white-space: nowrap;
+}
+.icon-btn:hover { background: var(--bg-hover); }
+.icon-btn:active { transform: scale(0.95); }
+.icon-btn.active {
+  background: var(--bg-active);
+  color: var(--accent);
+}
+.icon-btn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* Lock Mode Status Badge */
+#btn-lock-mode {
+  padding: 0 13px;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+#btn-lock-mode.locked {
+  background: var(--lock-green-bg);
+  color: var(--lock-green);
+  border-color: var(--lock-green);
+}
+#btn-lock-mode.unlocked {
+  background: var(--edit-amber-bg);
+  color: var(--edit-amber);
+  border-color: var(--edit-amber);
+}
+
+/* View Flip/Rotate Indicator Chip */
+#view-chip {
+  position: fixed;
+  top: calc(var(--safe-top) + 58px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  z-index: 180;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  box-shadow: var(--shadow);
+}
+#view-chip.visible { display: flex; }
+#view-chip button {
+  background: var(--bg-active);
+  color: var(--accent);
+  border: none;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ===== FLOATING SIDE TOOL RAIL ===== */
+#side-rail {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  right: calc(var(--safe-right) + 10px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 6px;
+  border-radius: 22px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow);
+  z-index: 200;
+  max-height: calc(100dvh - 140px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+#side-rail::-webkit-scrollbar { display: none; }
+
+[data-hand="left"] #side-rail {
+  right: auto;
+  left: calc(var(--safe-left) + 10px);
+}
+
+.rail-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  padding: 0;
+  font-size: 9px;
+  font-weight: 700;
+  position: relative;
+  flex-shrink: 0;
+  transition: background 0.14s, border-color 0.14s, transform 0.1s;
+}
+.rail-btn:hover { background: var(--bg-hover); }
+.rail-btn:active { transform: scale(0.94); }
+.rail-btn.active {
+  background: var(--bg-active);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.rail-btn svg { width: 19px; height: 19px; }
+
+.rail-divider {
+  width: 24px;
+  height: 1px;
+  background: var(--border);
+  margin: 2px 0;
+  flex-shrink: 0;
+}
+
+.color-dot-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25);
+}
+
+/* Mini Size/Opacity Vertical Bar opposite side rail */
+#quick-sliders {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  left: calc(var(--safe-left) + 10px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 7px;
+  border-radius: 20px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow);
+  z-index: 195;
+  transition: opacity 0.2s, transform 0.2s;
+}
+[data-hand="left"] #quick-sliders {
+  left: auto;
+  right: calc(var(--safe-right) + 10px);
+}
+
+.v-slider-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.v-slider-label {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.v-slider-val {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text);
+  min-width: 28px;
+  text-align: center;
+}
+input[type="range"].v-range {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 22px;
+  height: 92px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Active Layer Quick Badge inside quick-sliders */
+#quick-layer-pill {
+  writing-mode: horizontal-tb;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 5px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text);
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.15;
+  max-width: 44px;
+}
+
+/* ===== FLOATING BOTTOM DOCK ===== */
+#bottom-dock {
+  position: fixed;
+  bottom: calc(var(--safe-bottom) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
+  border-radius: 999px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow);
+  z-index: 210;
+  max-width: calc(100vw - 20px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+#bottom-dock::-webkit-scrollbar { display: none; }
+
+.dock-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s, color 0.14s;
+}
+.dock-tab svg { width: 16px; height: 16px; }
+.dock-tab:hover { background: var(--bg-hover); color: var(--text); }
+.dock-tab.active {
+  background: var(--accent-strong);
+  color: #ffffff;
+}
+
+/* ===== CONTEXTUAL DRAWER PANEL ===== */
+#drawer {
+  position: fixed;
+  bottom: calc(var(--safe-bottom) + 64px);
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  width: min(500px, calc(100vw - 20px));
+  max-height: min(62dvh, 470px);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow);
+  z-index: 220;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+#drawer.open {
+  display: flex;
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px 9px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.drawer-body {
+  padding: 12px 14px 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drawer-pane { display: none; flex-direction: column; gap: 12px; }
+.drawer-pane.active { display: flex; }
+
+/* UI Controls inside Drawer & Modals */
+.section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text);
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.14s, border-color 0.14s, transform 0.1s;
+}
+.btn:hover { background: var(--bg-hover); }
+.btn:active { transform: scale(0.97); }
+.btn.primary {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #fff;
+}
+.btn.active {
+  background: var(--bg-active);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.btn.danger {
+  color: var(--danger);
+  border-color: rgba(250, 82, 82, 0.4);
+}
+.btn.sm {
+  padding: 5px 9px;
+  font-size: 11px;
+  border-radius: 8px;
+}
+.btn svg { width: 15px; height: 15px; }
+
+.seg-group {
+  display: flex;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 2px;
+  gap: 2px;
+}
+.seg-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.seg-btn.active {
+  background: var(--accent-strong);
+  color: #fff;
+}
+
+.slider-row {
+  display: grid;
+  grid-template-columns: 78px 1fr 42px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.slider-row label { color: var(--text-muted); font-weight: 600; }
+.slider-row output { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 11px; }
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.swatch-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.12s;
+}
+.swatch.active {
+  transform: scale(1.14);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg-panel-solid), 0 0 0 4px var(--accent);
+}
+
+/* Layer Row Card */
+.layer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+}
+.layer-card.active {
+  border-color: var(--accent);
+  background: var(--bg-active);
+}
+
+/* Paper Cards */
+.paper-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+.paper-card {
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 6px;
+  background: var(--bg-card);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+}
+.paper-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.paper-preview {
+  width: 100%;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid rgba(0,0,0,0.12);
+}
+
+/* Custom Pen Slots */
+.custom-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.custom-slot-card {
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  padding: 8px;
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.custom-slot-card.filled { border-style: solid; }
+
+/* Zen (Collapsed UI) Mode */
+body.ui-collapsed #top-bar,
+body.ui-collapsed #side-rail,
+body.ui-collapsed #quick-sliders,
+body.ui-collapsed #bottom-dock,
+body.ui-collapsed #drawer {
+  opacity: 0;
+  pointer-events: none !important;
+  transform: scale(0.96);
+}
+#btn-zen-restore {
+  position: fixed;
+  top: calc(var(--safe-top) + 12px);
+  right: calc(var(--safe-right) + 12px);
+  z-index: 250;
+  display: none;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  padding: 8px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+body.ui-collapsed #btn-zen-restore { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ===== MODALS ===== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(6px);
+  z-index: 400;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-backdrop.open { display: flex; }
+
+.modal-box {
+  width: min(540px, 100%);
+  max-height: 88dvh;
+  background: var(--bg-panel-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: 700;
+}
+.modal-body {
+  padding: 14px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.modal-foot {
+  padding: 11px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.project-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.project-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+.project-item.current { border-color: var(--accent); }
+.project-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #fff;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.project-meta { flex: 1; min-width: 0; }
+.project-name { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-date { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+.preview-canvas-box {
+  width: 100%;
+  max-height: 240px;
+  border-radius: 12px;
+  background: repeating-conic-gradient(#8883 0% 25%, transparent 0% 50%) 50% / 16px 16px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 8px;
+}
+.preview-canvas-box canvas {
+  max-width: 100%;
+  max-height: 224px;
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.28);
+}
+
+.check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+.check-item input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+/* Toast */
+#toast {
+  position: fixed;
+  top: calc(var(--safe-top) + 64px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  background: rgba(20, 23, 30, 0.92);
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  z-index: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s, transform 0.18s;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  white-space: nowrap;
+}
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Responsive tweaks for narrow mobile portrait */
+@media (max-width: 560px) {
+  .hide-sm { display: none !important; }
+  .icon-btn { min-width: 34px; height: 34px; padding: 0 6px; }
+  .rail-btn { width: 38px; height: 38px; border-radius: 11px; }
+  #quick-sliders { padding: 8px 5px; }
+  input[type="range"].v-range { height: 76px; }
+  .paper-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- Hidden file inputs -->
+<input id="input-camera" type="file" accept="image/*" capture="environment" style="display:none" />
+<input id="input-gallery" type="file" accept="image/*" style="display:none" />
+
+<!-- Fullscreen Canvas Stage -->
+<div id="stage">
+  <div id="artboard">
+    <div id="canvas-clip">
+      <canvas id="layer-paper" class="art-canvas"></canvas>
+      <canvas id="layer-photo" class="art-canvas"></canvas>
+      <canvas id="layer-sketch" class="art-canvas"></canvas>
+      <canvas id="layer-ink" class="art-canvas"></canvas>
+      <canvas id="layer-tone" class="art-canvas"></canvas>
+      <canvas id="layer-preview" class="art-canvas"></canvas>
+      <canvas id="split-photo-canvas"></canvas>
+    </div>
+    <svg id="guide-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+</div>
+
+<!-- Split Compare Overlay Controls -->
+<div id="split-divider"><div id="split-handle">↔</div></div>
+<div id="split-tag-left" class="split-tag">원본 사진</div>
+<div id="split-tag-right" class="split-tag">내 스케치</div>
+
+<!-- View Transform Indicator Chip -->
+<div id="view-chip">
+  <span id="view-chip-text">회전 0° · 100%</span>
+  <button id="btn-reset-view-chip" type="button">초기화</button>
+</div>
+
+<!-- Zen Mode Restore Button -->
+<button id="btn-zen-restore" type="button">툴바 펼치기</button>
+
+<!-- Floating Top Bar -->
+<header id="top-bar">
+  <div class="pill-group">
+    <button id="btn-projects" class="icon-btn" title="프로젝트 목록 및 저장">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span class="hide-sm" id="top-project-name">새 스케치</span>
+    </button>
+    <button id="btn-quick-save" class="icon-btn" title="지금 저장 (IndexedDB)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+    </button>
+    <button id="btn-lock-mode" class="icon-btn locked" title="배경 편집 / 배경 잠금 전환">
+      <svg id="lock-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span id="lock-mode-label">배경 잠금 · 스케치</span>
+    </button>
+  </div>
+
+  <div class="pill-group">
+    <button id="btn-view-hand" class="icon-btn" title="전체 캔버스 뷰 이동/확대/회전 모드">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M6 14v-1a2 2 0 0 0-4 0v3a7 7 0 0 0 7 7h2a7 7 0 0 0 7-7v-5a2 2 0 0 0-4 0"/></svg>
+    </button>
+    <button id="btn-view-rot-l" class="icon-btn hide-sm" title="전체 뷰 -15° 회전">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+    </button>
+    <button id="btn-view-rot-r" class="icon-btn hide-sm" title="전체 뷰 +15° 회전">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+    </button>
+    <button id="btn-view-flip" class="icon-btn" title="전체 뷰 좌우 반전 (비대칭 확인)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M8 7l-5 5 5 5V7z"/><path d="M16 7l5 5-5 5V7z"/></svg>
+    </button>
+    <button id="btn-split-toggle" class="icon-btn" title="원본 사진 / 내 스케치 스플릿 비교">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+    </button>
+    <button id="btn-hand-toggle" class="icon-btn" title="왼손 / 오른손 툴바 전환">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16l-4-4 4-4"/><path d="M17 8l4 4-4 4"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
+    </button>
+    <button id="btn-theme-toggle" class="icon-btn" title="다크 / 라이트 테마 전환">
+      <svg id="theme-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    </button>
+    <button id="btn-zen" class="icon-btn" title="툴바 접기 (전체 화면 스케치)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- Floating Quick Sliders (Left when Right-handed, Right when Left-handed) -->
+<aside id="quick-sliders">
+  <button id="quick-layer-pill" title="현재 드로잉 레이어 순환">펜선</button>
+  <div class="v-slider-wrap">
+    <span class="v-slider-label">굵기</span>
+    <input id="quick-size" class="v-range" type="range" min="1" max="80" step="0.5" value="3" />
+    <span id="quick-size-val" class="v-slider-val">3px</span>
+  </div>
+  <div class="v-slider-wrap">
+    <span class="v-slider-label">농도</span>
+    <input id="quick-opacity" class="v-range" type="range" min="5" max="100" step="1" value="100" />
+    <span id="quick-opacity-val" class="v-slider-val">100%</span>
+  </div>
+</aside>
+
+<!-- Primary Floating Side Tool Rail -->
+<aside id="side-rail">
+  <button id="btn-undo" class="rail-btn" title="실행 취소 (두 손가락 탭 / Ctrl+Z)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+    <span>취소</span>
+  </button>
+  <button id="btn-redo" class="rail-btn" title="다시 실행 (세 손가락 탭 / Ctrl+Y)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+    <span>복구</span>
+  </button>
+  <div class="rail-divider"></div>
+
+  <button class="rail-btn tool-btn active" data-tool="liner" title="라이너 펜 (0.1~0.8mm)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+    <span>라이너</span>
+  </button>
+  <button class="rail-btn tool-btn" data-tool="pencil" title="연필 (HB / 2B / 4B, 필압·기울기)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+    <span>연필</span>
+  </button>
+  <button class="rail-btn tool-btn" data-tool="fountain" title="만년필 (F / 캘리그래피 닙)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/></svg>
+    <span>만년필</span>
+  </button>
+  <button class="rail-btn tool-btn" data-tool="marker" title="톤 마커 / 수채 브러시 (Multiply)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+    <span>마커</span>
+  </button>
+  <button class="rail-btn tool-btn" data-tool="gel" title="화이트 젤펜 (하이라이트)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    <span>젤펜</span>
+  </button>
+  <button class="rail-btn tool-btn" data-tool="hatch" title="해칭 브러시 (평행 사선)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="14" x2="14" y2="4"/><line x1="4" y1="20" x2="20" y2="4"/><line x1="10" y1="20" x2="20" y2="10"/></svg>
+    <span>해칭</span>
+  </button>
+  <button class="rail-btn tool-btn" data-tool="eraser" title="지우개 (S펜 사이드 버튼 임시 전환)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.4 2.8c.8-.8 2-.8 2.8 0L21 7.6c.8.8.8 2 0 2.8L11.4 20"/></svg>
+    <span>지우개</span>
+  </button>
+
+  <div class="rail-divider"></div>
+  <button id="btn-color-open" class="color-dot-btn" style="background:#16161a" title="펜 색상 및 상세 설정"></button>
+  <button class="rail-btn rail-cslot" data-cslot="0" title="커스텀 슬롯 1 (비어있으면 상세 서랍에서 저장)"><span>C1</span></button>
+  <button class="rail-btn rail-cslot" data-cslot="1" title="커스텀 슬롯 2 (비어있으면 상세 서랍에서 저장)"><span>C2</span></button>
+  <button class="rail-btn rail-cslot" data-cslot="2" title="커스텀 슬롯 3 (비어있으면 상세 서랍에서 저장)"><span>C3</span></button>
+  <div class="rail-divider"></div>
+  <button id="btn-spen-only" class="rail-btn active" title="S펜 전용 그리기 (팜 리젝션)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+    <span>S펜전용</span>
+  </button>
+  <button id="btn-snap-line" class="rail-btn active" title="자동 직선 보정 (끝점 0.4초 유지)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="4" cy="20" r="2" fill="currentColor"/><circle cx="20" cy="4" r="2" fill="currentColor"/></svg>
+    <span>직선보정</span>
+  </button>
+</aside>
+
+<!-- Contextual Floating Drawer -->
+<section id="drawer" aria-label="도구 설정 서랍">
+  <div class="drawer-header">
+    <span id="drawer-title">사진 & 관찰 필터</span>
+    <button id="btn-drawer-close" class="icon-btn" style="height:28px;min-width:28px;">✕</button>
+  </div>
+  <div class="drawer-body">
+
+    <!-- PANE 1: PHOTO & FILTERS -->
+    <div id="pane-photo" class="drawer-pane active">
+      <div class="row">
+        <button id="btn-cam" class="btn primary" style="flex:1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          카메라 촬영
+        </button>
+        <button id="btn-gal" class="btn" style="flex:1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          갤러리 불러오기
+        </button>
+      </div>
+
+      <div class="row">
+        <button id="btn-photo-vis" class="btn sm active">사진 표시</button>
+        <button id="btn-photo-rot90" class="btn sm">90° 회전</button>
+        <button id="btn-photo-flip" class="btn sm">좌우 반전</button>
+        <button id="btn-photo-reset" class="btn sm">위치 초기화</button>
+        <button id="btn-photo-clear" class="btn sm danger">제거</button>
+      </div>
+
+      <div class="slider-row">
+        <label>사진 투명도</label>
+        <input id="sl-photo-opacity" type="range" min="0" max="100" value="65" />
+        <output id="out-photo-opacity">65%</output>
+      </div>
+      <div class="slider-row">
+        <label>밝기</label>
+        <input id="sl-photo-bright" type="range" min="40" max="170" value="100" />
+        <output id="out-photo-bright">100%</output>
+      </div>
+      <div class="slider-row">
+        <label>대비</label>
+        <input id="sl-photo-contrast" type="range" min="40" max="220" value="100" />
+        <output id="out-photo-contrast">100%</output>
+      </div>
+
+      <div class="row-between">
+        <span class="section-title">관찰 보조 필터</span>
+        <div class="row" style="gap:6px">
+          <button id="btn-flt-gray" class="btn sm">흑백</button>
+          <button id="btn-flt-edge" class="btn sm">엣지(윤곽선)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title" style="margin-bottom:5px">포스터라이즈 (명암 단순화)</div>
+        <div class="seg-group" id="seg-posterize">
+          <button class="seg-btn active" data-val="0">끄기</button>
+          <button class="seg-btn" data-val="2">2단계</button>
+          <button class="seg-btn" data-val="3">3단계</button>
+          <button class="seg-btn" data-val="4">4단계</button>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <label>뷰 회전 각도</label>
+        <input id="sl-view-rot" type="range" min="-180" max="180" value="0" />
+        <output id="out-view-rot">0°</output>
+      </div>
+    </div>
+
+    <!-- PANE 2: COMPOSITION & PERSPECTIVE GUIDES -->
+    <div id="pane-guide" class="drawer-pane">
+      <div class="row-between">
+        <div class="seg-group" id="seg-guide-cat" style="flex:1">
+          <button class="seg-btn active" data-cat="urban">어반스케치 (투시/구도)</button>
+          <button class="seg-btn" data-cat="object">사물 스케치 (정물/타원)</button>
+        </div>
+        <button id="btn-guide-vis" class="btn sm active">표시</button>
+      </div>
+
+      <div id="guide-cat-urban" class="row">
+        <button class="btn sm guide-toggle" data-guide="thirds">3분할선</button>
+        <button class="btn sm guide-toggle" data-guide="golden">황금비율</button>
+        <button class="btn sm guide-toggle" data-guide="diagonals">대각선</button>
+        <button class="btn sm guide-toggle" data-guide="persp1">1점 투시</button>
+        <button class="btn sm guide-toggle" data-guide="persp2">2점 투시</button>
+      </div>
+
+      <div id="guide-cat-object" class="row" style="display:none">
+        <button class="btn sm guide-toggle" data-guide="cross">십자 중심선</button>
+        <button class="btn sm guide-toggle" data-guide="grid">정사각 격자</button>
+        <button class="btn sm guide-toggle" data-guide="ellipse">타원 가이드</button>
+        <button class="btn sm guide-toggle" data-guide="propbox">비례 박스</button>
+      </div>
+
+      <!-- Perspective Fine Controls (including off-canvas VP range) -->
+      <div id="guide-persp-controls" style="display:none;flex-direction:column;gap:7px;padding:8px;border-radius:10px;background:var(--bg-card)">
+        <div class="section-title">투시 소실점 확장 보정 (배경 편집 모드에서 직접 드래그 가능)</div>
+        <div class="slider-row">
+          <label>눈높이선 Y</label>
+          <input id="sl-horizon-y" type="range" min="5" max="95" value="48" />
+          <output id="out-horizon-y">48%</output>
+        </div>
+        <div class="slider-row">
+          <label>소실점1 X</label>
+          <input id="sl-vp1-x" type="range" min="-120" max="120" value="50" />
+          <output id="out-vp1-x">50%</output>
+        </div>
+        <div class="slider-row" id="row-vp2-x">
+          <label>소실점2 X</label>
+          <input id="sl-vp2-x" type="range" min="-20" max="220" value="115" />
+          <output id="out-vp2-x">115%</output>
+        </div>
+        <div class="slider-row">
+          <label>방사선 밀도</label>
+          <input id="sl-vp-rays" type="range" min="8" max="36" step="2" value="16" />
+          <output id="out-vp-rays">16개</output>
+        </div>
+      </div>
+
+      <!-- Grid & Ellipse Fine Controls -->
+      <div id="guide-grid-controls" style="display:none;flex-direction:column;gap:7px;padding:8px;border-radius:10px;background:var(--bg-card)">
+        <div class="slider-row">
+          <label>격자 분할 수</label>
+          <input id="sl-grid-div" type="range" min="2" max="16" value="6" />
+          <output id="out-grid-div">6칸</output>
+        </div>
+      </div>
+
+      <div id="guide-ellipse-controls" style="display:none;flex-direction:column;gap:7px;padding:8px;border-radius:10px;background:var(--bg-card)">
+        <div class="section-title">타원 가이드 (배경 편집 모드에서 중심·크기·기울기 핸들 드래그)</div>
+        <div class="slider-row">
+          <label>타원 기울기</label>
+          <input id="sl-ell-rot" type="range" min="-90" max="90" value="0" />
+          <output id="out-ell-rot">0°</output>
+        </div>
+        <div class="slider-row">
+          <label>단축/장축비</label>
+          <input id="sl-ell-ratio" type="range" min="10" max="100" value="38" />
+          <output id="out-ell-ratio">38%</output>
+        </div>
+      </div>
+
+      <!-- Guide Style -->
+      <div class="row-between">
+        <span class="section-title">가이드 선 색상</span>
+        <div class="swatch-row" id="guide-colors">
+          <button class="swatch active" data-color="#e53935" style="background:#e53935" title="붉은색"></button>
+          <button class="swatch" data-color="#00bcd4" style="background:#00bcd4" title="시안"></button>
+          <button class="swatch" data-color="#76ff03" style="background:#76ff03" title="형광 연두"></button>
+          <button class="swatch" data-color="#ffffff" style="background:#ffffff" title="화이트"></button>
+        </div>
+      </div>
+      <div class="slider-row">
+        <label>선 굵기</label>
+        <input id="sl-guide-width" type="range" min="1" max="5" step="0.5" value="1.5" />
+        <output id="out-guide-width">1.5px</output>
+      </div>
+      <div class="slider-row">
+        <label>가이드 투명도</label>
+        <input id="sl-guide-opacity" type="range" min="10" max="100" value="78" />
+        <output id="out-guide-opacity">78%</output>
+      </div>
+    </div>
+
+    <!-- PANE 3: LAYERS & PAPER -->
+    <div id="pane-layers" class="drawer-pane">
+      <div class="section-title">스케치 레이어 (순서 고정: 밑그림 → 펜선 → 명암/채색)</div>
+      <div id="layer-cards-list" style="display:flex;flex-direction:column;gap:7px"></div>
+
+      <div class="section-title" style="margin-top:4px">종이 질감 (최하단)</div>
+      <div class="paper-grid" id="paper-grid">
+        <button class="paper-card active" data-paper="pure-white">
+          <div class="paper-preview" style="background:#ffffff"></div>
+          <span>순백</span>
+        </button>
+        <button class="paper-card" data-paper="cotton-watercolor">
+          <div class="paper-preview" style="background:#f7f4ec"></div>
+          <span>코튼 수채지</span>
+        </button>
+        <button class="paper-card" data-paper="cream-sketchbook">
+          <div class="paper-preview" style="background:#f3ead7"></div>
+          <span>미색 스케치북</span>
+        </button>
+        <button class="paper-card" data-paper="kraft">
+          <div class="paper-preview" style="background:#c5a47e"></div>
+          <span>크라프트지</span>
+        </button>
+      </div>
+
+      <div class="row-between" style="margin-top:4px">
+        <span class="section-title">캔버스 내부 해상도 (긴 변 기준)</span>
+        <div class="seg-group" id="seg-res" style="width:180px">
+          <button class="seg-btn active" data-res="1600">1600px</button>
+          <button class="seg-btn" data-res="2048">2048px</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANE 4: PEN PRESETS & CUSTOM SLOTS -->
+    <div id="pane-pen" class="drawer-pane">
+      <div class="row-between">
+        <span class="section-title" id="pen-detail-name">라이너 펜 프리셋</span>
+        <span style="font-size:11px;color:var(--text-muted)">S펜 필압·기울기·사이드버튼 지원</span>
+      </div>
+
+      <div id="pen-subpresets" class="row"></div>
+
+      <!-- Hatching specific controls -->
+      <div id="hatch-controls" style="display:none;flex-direction:column;gap:7px;padding:8px;border-radius:10px;background:var(--bg-card)">
+        <div class="slider-row">
+          <label>해칭 각도</label>
+          <input id="sl-hatch-angle" type="range" min="-90" max="90" value="-45" />
+          <output id="out-hatch-angle">-45°</output>
+        </div>
+        <div class="slider-row">
+          <label>사선 간격</label>
+          <input id="sl-hatch-spacing" type="range" min="5" max="26" value="10" />
+          <output id="out-hatch-spacing">10px</output>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title" style="margin-bottom:6px">스케치 팔레트</div>
+        <div class="swatch-row" id="pen-palette">
+          <button class="swatch active" data-color="#16161a" style="background:#16161a" title="잉크 블랙"></button>
+          <button class="swatch" data-color="#363942" style="background:#363942" title="흑연 2B"></button>
+          <button class="swatch" data-color="#6e7482" style="background:#6e7482" title="쿨 그레이"></button>
+          <button class="swatch" data-color="#a8adb8" style="background:#a8adb8" title="라이트 톤"></button>
+          <button class="swatch" data-color="#5c4033" style="background:#5c4033" title="세피아"></button>
+          <button class="swatch" data-color="#b55239" style="background:#b55239" title="테라코타"></button>
+          <button class="swatch" data-color="#c9973e" style="background:#c9973e" title="옐로우 오커"></button>
+          <button class="swatch" data-color="#4e7a5b" style="background:#4e7a5b" title="올리브 그린"></button>
+          <button class="swatch" data-color="#3a6ea5" style="background:#3a6ea5" title="코발트 블루"></button>
+          <button class="swatch" data-color="#ffffff" style="background:#ffffff" title="화이트"></button>
+          <input id="input-pen-color" type="color" value="#16161a" style="width:28px;height:28px;border:none;border-radius:50%;background:none;cursor:pointer" title="사용자 색상" />
+        </div>
+      </div>
+
+      <div>
+        <div class="row-between" style="margin-bottom:6px">
+          <span class="section-title">사용자 커스텀 슬롯 (IndexedDB 영구 저장)</span>
+        </div>
+        <div class="custom-slot-grid" id="custom-slots-grid"></div>
+      </div>
+    </div>
+
+    <!-- PANE 5: SAVE, EXPORT & TIMELAPSE -->
+    <div id="pane-export" class="drawer-pane">
+      <div class="row">
+        <button id="btn-open-projects" class="btn" style="flex:1">프로젝트 목록 / 이어그리기</button>
+        <button id="btn-save-now" class="btn primary" style="flex:1">현재 작업 저장</button>
+      </div>
+      <div class="row">
+        <button id="btn-open-export" class="btn primary" style="flex:1">이미지 내보내기 (PNG/JPG/WebP)</button>
+        <button id="btn-open-timelapse" class="btn" style="flex:1">타임랩스 재생 / WebM 저장</button>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);line-height:1.5">
+        • 모든 작업(원본 사진, 구도·투시 좌표, 3단 스케치 레이어, 커스텀 펜 슬롯)은 <b>IndexedDB</b>에 자동 저장되어 브라우저를 닫았다 열어도 그대로 복원됩니다.<br />
+        • 제스처: <b>두 손가락 탭</b> = 실행 취소 · <b>세 손가락 탭</b> = 다시 실행 · <b>S펜 버튼 누른 채 드로잉</b> = 임시 지우개
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- Floating Bottom Dock -->
+<nav id="bottom-dock" aria-label="하단 기능 탭">
+  <button class="dock-tab" data-pane="pane-photo" data-title="사진 & 관찰 필터">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+    <span>사진·필터</span>
+  </button>
+  <button class="dock-tab" data-pane="pane-guide" data-title="구도 & 투시 가이드">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+    <span>구도 가이드</span>
+  </button>
+  <button class="dock-tab" data-pane="pane-layers" data-title="레이어 & 종이 질감">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+    <span>레이어</span>
+  </button>
+  <button class="dock-tab" data-pane="pane-pen" data-title="펜 상세 & 커스텀 슬롯">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+    <span>펜·커스텀</span>
+  </button>
+  <button class="dock-tab" data-pane="pane-export" data-title="저장 · 내보내기 · 타임랩스">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    <span>내보내기</span>
+  </button>
+</nav>
+
+<!-- MODAL: PROJECTS MANAGER -->
+<div id="modal-projects" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>프로젝트 관리 (IndexedDB)</span>
+      <button class="icon-btn modal-close" data-modal="modal-projects">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="row">
+        <input id="input-new-proj-name" type="text" placeholder="새 프로젝트 이름 (예: 북촌 골목 어반스케치)" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg-card);color:var(--text)" />
+        <button id="btn-create-project" class="btn primary">새로 만들기</button>
+      </div>
+      <div class="section-title">저장된 프로젝트 목록</div>
+      <div id="project-list" class="project-list"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn modal-close" data-modal="modal-projects">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: IMAGE EXPORT -->
+<div id="modal-export" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>이미지 내보내기</span>
+      <button class="icon-btn modal-close" data-modal="modal-export">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="preview-canvas-box">
+        <canvas id="export-preview-canvas"></canvas>
+      </div>
+      <div class="row">
+        <button id="exp-preset-lineart" class="btn sm">순수 선화 (투명 PNG)</button>
+        <button id="exp-preset-sketch" class="btn sm">종이 + 스케치 완성</button>
+        <button id="exp-preset-composite" class="btn sm">사진 합성본 (JPG)</button>
+      </div>
+      <div>
+        <div class="section-title" style="margin-bottom:5px">포함할 레이어</div>
+        <div class="check-grid">
+          <label class="check-item"><input type="checkbox" id="exp-inc-paper" checked /> 종이 질감</label>
+          <label class="check-item"><input type="checkbox" id="exp-inc-photo" /> 배경 사진</label>
+          <label class="check-item"><input type="checkbox" id="exp-inc-guide" /> 구도 가이드 선</label>
+          <label class="check-item"><input type="checkbox" id="exp-inc-sketch" checked /> 레이어1: 밑그림</label>
+          <label class="check-item"><input type="checkbox" id="exp-inc-ink" checked /> 레이어2: 펜선</label>
+          <label class="check-item"><input type="checkbox" id="exp-inc-tone" checked /> 레이어3: 명암/채색</label>
+        </div>
+      </div>
+      <div class="row-between">
+        <span class="section-title">파일 포맷</span>
+        <div class="seg-group" id="seg-exp-fmt" style="width:220px">
+          <button class="seg-btn active" data-fmt="image/png">PNG</button>
+          <button class="seg-btn" data-fmt="image/jpeg">JPG</button>
+          <button class="seg-btn" data-fmt="image/webp">WebP</button>
+        </div>
+      </div>
+      <div class="slider-row" id="exp-quality-row" style="display:none">
+        <label>압축 품질</label>
+        <input id="sl-exp-quality" type="range" min="40" max="100" value="92" />
+        <output id="out-exp-quality">92%</output>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn modal-close" data-modal="modal-export">취소</button>
+      <button id="btn-do-export" class="btn primary">다운로드 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: TIMELAPSE REPLAY & WEBM EXPORT -->
+<div id="modal-timelapse" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>드로잉 타임랩스 리플레이</span>
+      <button class="icon-btn modal-close" data-modal="modal-timelapse">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="preview-canvas-box" style="max-height:280px">
+        <canvas id="tl-canvas" style="max-height:264px"></canvas>
+      </div>
+      <div class="slider-row" style="grid-template-columns:56px 1fr 56px">
+        <label>진행도</label>
+        <input id="sl-tl-progress" type="range" min="0" max="100" value="0" />
+        <output id="out-tl-progress">0 / 0</output>
+      </div>
+      <div class="row-between">
+        <div class="row" style="gap:6px">
+          <button id="btn-tl-play" class="btn primary sm">재생</button>
+          <button id="btn-tl-restart" class="btn sm">처음부터</button>
+        </div>
+        <div class="seg-group" id="seg-tl-speed" style="width:150px">
+          <button class="seg-btn active" data-spd="1">1x</button>
+          <button class="seg-btn" data-spd="2">2x</button>
+          <button class="seg-btn" data-spd="4">4x</button>
+        </div>
+      </div>
+      <div class="row">
+        <label class="check-item" style="flex:1"><input type="checkbox" id="tl-inc-paper" checked /> 종이 질감 포함</label>
+        <label class="check-item" style="flex:1"><input type="checkbox" id="tl-inc-photo" /> 배경 사진 포함</label>
+      </div>
+      <div id="tl-webm-note" style="font-size:11px;color:var(--text-muted)"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn modal-close" data-modal="modal-timelapse">닫기</button>
+      <button id="btn-tl-webm" class="btn primary">WebM 영상 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Feedback -->
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. DOM REFERENCES & APPLICATION STATE
+     ========================================================================= */
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  const dom = {
+    stage: $('#stage'),
+    artboard: $('#artboard'),
+    canvasClip: $('#canvas-clip'),
+    paperCanvas: $('#layer-paper'),
+    photoCanvas: $('#layer-photo'),
+    sketchCanvas: $('#layer-sketch'),
+    inkCanvas: $('#layer-ink'),
+    toneCanvas: $('#layer-tone'),
+    previewCanvas: $('#layer-preview'),
+    splitCanvas: $('#split-photo-canvas'),
+    splitDivider: $('#split-divider'),
+    splitTagLeft: $('#split-tag-left'),
+    splitTagRight: $('#split-tag-right'),
+    guideSvg: $('#guide-svg'),
+    toast: $('#toast'),
+    drawer: $('#drawer'),
+    drawerTitle: $('#drawer-title'),
+    viewChip: $('#view-chip'),
+    viewChipText: $('#view-chip-text'),
+  };
+
+  const layerCanvases = {
+    sketch: dom.sketchCanvas,
+    ink: dom.inkCanvas,
+    tone: dom.toneCanvas,
+  };
+  const layerCtxs = {
+    sketch: dom.sketchCanvas.getContext('2d', { willReadFrequently: true }),
+    ink: dom.inkCanvas.getContext('2d', { willReadFrequently: true }),
+    tone: dom.toneCanvas.getContext('2d', { willReadFrequently: true }),
+  };
+  const paperCtx = dom.paperCanvas.getContext('2d');
+  const photoCtx = dom.photoCanvas.getContext('2d');
+  const previewCtx = dom.previewCanvas.getContext('2d');
+  const splitCtx = dom.splitCanvas.getContext('2d');
+
+  const LAYER_ORDER = ['sketch', 'ink', 'tone'];
+  const LAYER_LABELS = {
+    sketch: '밑그림 (연필)',
+    ink: '펜선 (잉크)',
+    tone: '명암/채색 (마커·수채)',
+  };
+  const LAYER_SHORT = {
+    sketch: '밑그림',
+    ink: '펜선',
+    tone: '명암',
+  };
+
+  const TOOL_DEFAULTS = {
+    liner: {
+      label: '라이너 펜',
+      color: '#16161a',
+      size: 3.0,
+      opacity: 1.0,
+      sub: '0.3mm',
+      subs: [
+        { id: '0.1mm', label: '0.1mm', size: 1.6, opacity: 0.96 },
+        { id: '0.3mm', label: '0.3mm', size: 3.0, opacity: 1.0 },
+        { id: '0.5mm', label: '0.5mm', size: 4.8, opacity: 1.0 },
+        { id: '0.8mm', label: '0.8mm', size: 7.4, opacity: 1.0 },
+      ],
+    },
+    pencil: {
+      label: '연필 (필압·기울기)',
+      color: '#2e3038',
+      size: 4.8,
+      opacity: 0.72,
+      sub: '2B',
+      subs: [
+        { id: 'HB', label: 'HB (연함)', size: 3.4, opacity: 0.52, color: '#4c4f59' },
+        { id: '2B', label: '2B (표준)', size: 5.0, opacity: 0.74, color: '#2e3038' },
+        { id: '4B', label: '4B (진함)', size: 7.2, opacity: 0.90, color: '#1a1b20' },
+      ],
+    },
+    fountain: {
+      label: '만년필 (타원형 닙)',
+      color: '#141824',
+      size: 4.4,
+      opacity: 0.96,
+      sub: 'F',
+      subs: [
+        { id: 'F', label: 'F 닙 (세필)', size: 4.2, opacity: 0.96, nibAspect: 0.45, nibAngle: -35 },
+        { id: 'cal', label: '캘리그래피 닙', size: 10.5, opacity: 0.96, nibAspect: 0.22, nibAngle: -40 },
+      ],
+    },
+    marker: {
+      label: '톤 마커 / 수채 (Multiply)',
+      color: '#6e7482',
+      size: 28,
+      opacity: 0.34,
+      sub: 'tone2',
+      subs: [
+        { id: 'tone1', label: '회색 1단계 (연)', size: 26, opacity: 0.24, color: '#a5aab6' },
+        { id: 'tone2', label: '회색 2단계 (중)', size: 28, opacity: 0.34, color: '#6e7482' },
+        { id: 'tone3', label: '회색 3단계 (진)', size: 30, opacity: 0.44, color: '#393f4b' },
+      ],
+    },
+    gel: {
+      label: '화이트 젤펜 (하이라이트)',
+      color: '#ffffff',
+      size: 4.5,
+      opacity: 1.0,
+      sub: 'std',
+      subs: [
+        { id: 'fine', label: '세필 0.5mm', size: 2.6, opacity: 1.0, color: '#ffffff' },
+        { id: 'std', label: '표준 0.8mm', size: 4.8, opacity: 1.0, color: '#ffffff' },
+        { id: 'bold', label: '볼드 1.2mm', size: 8.0, opacity: 1.0, color: '#ffffff' },
+      ],
+    },
+    hatch: {
+      label: '해칭 브러시 (평행 사선)',
+      color: '#1e2028',
+      size: 38,
+      opacity: 0.85,
+      angle: -45,
+      spacing: 10,
+      sub: 'diagL',
+      subs: [
+        { id: 'diagL', label: '-45° 사선', angle: -45, spacing: 10 },
+        { id: 'diagR', label: '+45° 교차', angle: 45, spacing: 10 },
+        { id: 'horiz', label: '0° 수평', angle: 0, spacing: 10 },
+        { id: 'vert', label: '90° 수직', angle: 90, spacing: 10 },
+      ],
+    },
+    eraser: {
+      label: '지우개',
+      color: '#ffffff',
+      size: 24,
+      opacity: 1.0,
+      sub: 'med',
+      subs: [
+        { id: 'sm', label: '정밀 지우개', size: 10 },
+        { id: 'med', label: '표준 지우개', size: 24 },
+        { id: 'lg', label: '넓은 지우개', size: 54 },
+      ],
+    },
+  };
+
+  function defaultGuides() {
+    return {
+      visible: true,
+      color: '#e53935',
+      width: 1.5,
+      opacity: 0.78,
+      thirds: false,
+      golden: false,
+      diagonals: false,
+      persp1: false,
+      persp2: false,
+      cross: false,
+      grid: false,
+      ellipse: false,
+      propbox: false,
+      horizonY: 0.48,
+      vp1X: 0.50,
+      vp2X: 1.15,
+      vpRays: 16,
+      gridDiv: 6,
+      ellCx: 0.50,
+      ellCy: 0.50,
+      ellRx: 0.24,
+      ellRy: 0.09,
+      ellRot: 0,
+      boxX: 0.22,
+      boxY: 0.20,
+      boxW: 0.56,
+      boxH: 0.60,
+    };
+  }
+
+  function defaultPhotoTransform() {
+    return { x: 0, y: 0, scale: 1, rotation: 0, flipX: false };
+  }
+
+  function defaultPhotoFilters() {
+    return {
+      visible: true,
+      opacity: 0.65,
+      brightness: 100,
+      contrast: 100,
+      grayscale: false,
+      posterize: 0,
+      edge: false,
+    };
+  }
+
+  function createInitialAspect() {
+    return window.innerHeight >= window.innerWidth ? { w: 3, h: 4 } : { w: 4, h: 3 };
+  }
+
+  const initAsp = createInitialAspect();
+  const state = {
+    projectId: 'proj_' + Date.now(),
+    projectName: '어반 스케치 1',
+    resolution: 1600,
+    canvasW: initAsp.w >= initAsp.h ? 1600 : 1200,
+    canvasH: initAsp.w >= initAsp.h ? 1200 : 1600,
+    paperType: 'pure-white',
+
+    // Interaction modes
+    locked: true,         // true = Sketch Mode (bg & guides locked), false = Background Edit Mode
+    viewHandMode: false,  // pan/zoom/rotate whole stage
+    splitActive: false,
+    splitRatio: 0.5,
+
+    // Viewport transform (whole stage: paper + photo + guides + sketch)
+    fitScale: 1,
+    view: { x: 0, y: 0, scale: 1, rotation: 0, flipX: false },
+
+    // Photo data
+    photoBlob: null,
+    photoImg: null,
+    filteredPhotoCanvas: null,
+    photoTransform: defaultPhotoTransform(),
+    photoFilters: defaultPhotoFilters(),
+
+    // Guides
+    guides: defaultGuides(),
+
+    // Layers
+    activeLayer: 'ink',
+    layersMeta: {
+      sketch: { visible: true, opacity: 1.0 },
+      ink: { visible: true, opacity: 1.0 },
+      tone: { visible: true, opacity: 1.0 },
+    },
+
+    // Pen engine state
+    activeTool: 'liner',
+    toolConfigs: JSON.parse(JSON.stringify(TOOL_DEFAULTS)),
+    customSlots: [null, null, null],
+    palmRejection: true,
+    snapLine: true,
+
+    // UI Preferences
+    handedness: 'right',
+    theme: 'dark',
+    openDrawerPane: null,
+
+    // History & Timelapse
+    undoStack: [],
+    redoStack: [],
+    strokeLog: [],
+    undoneStrokeLogs: [],
+    maxUndo: 40,
+    dirty: false,
+  };
+
+  /* =========================================================================
+     2. TOAST & UTILITIES
+     ========================================================================= */
+  let toastTimer = null;
+  function showToast(msg, ms = 1800) {
+    dom.toast.textContent = msg;
+    dom.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => dom.toast.classList.remove('show'), ms);
+  }
+
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function canvasToBlob(canvas, type = 'image/png', quality = 0.92) {
+    return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+  }
+
+  function loadImageFromBlob(blob) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = (err) => {
+        URL.revokeObjectURL(url);
+        reject(err);
+      };
+      img.src = url;
+    });
+  }
+
+  /* =========================================================================
+     3. INDEXEDDB STORAGE MODULE
+     ========================================================================= */
+  const DB_NAME = 'UrbanSketchStudioDB';
+  const DB_VERSION = 1;
+  let dbInstance = null;
+
+  function openDB() {
+    if (dbInstance) return Promise.resolve(dbInstance);
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('projects')) {
+          db.createObjectStore('projects', { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains('settings')) {
+          db.createObjectStore('settings', { keyPath: 'key' });
+        }
+      };
+      req.onsuccess = () => {
+        dbInstance = req.result;
+        resolve(dbInstance);
+      };
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function dbPut(storeName, value) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      tx.objectStore(storeName).put(value);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function dbGet(storeName, key) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readonly');
+      const req = tx.objectStore(storeName).get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function dbGetAll(storeName) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readonly');
+      const req = tx.objectStore(storeName).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function dbDelete(storeName, key) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      tx.objectStore(storeName).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  let autoSaveTimer = null;
+  function scheduleAutoSave(delay = 1400) {
+    state.dirty = true;
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => {
+      saveCurrentProject(true).catch((e) => console.warn('AutoSave err:', e));
+    }, delay);
+  }
+
+  async function savePrefs() {
+    try {
+      await dbPut('settings', {
+        key: 'prefs',
+        handedness: state.handedness,
+        theme: state.theme,
+        palmRejection: state.palmRejection,
+        snapLine: state.snapLine,
+        lastProjectId: state.projectId,
+      });
+      await dbPut('settings', {
+        key: 'customSlots',
+        slots: state.customSlots,
+      });
+    } catch (e) {
+      console.warn('Prefs save failed:', e);
+    }
+  }
+
+  async function makeProjectThumbnail() {
+    const tc = document.createElement('canvas');
+    const maxS = 240;
+    const scale = Math.min(maxS / state.canvasW, maxS / state.canvasH);
+    tc.width = Math.max(1, Math.round(state.canvasW * scale));
+    tc.height = Math.max(1, Math.round(state.canvasH * scale));
+    const ctx = tc.getContext('2d');
+    ctx.drawImage(dom.paperCanvas, 0, 0, tc.width, tc.height);
+    if (state.photoImg && state.photoFilters.visible) {
+      ctx.save();
+      ctx.globalAlpha = state.photoFilters.opacity;
+      ctx.drawImage(dom.photoCanvas, 0, 0, tc.width, tc.height);
+      ctx.restore();
+    }
+    for (const lid of LAYER_ORDER) {
+      if (state.layersMeta[lid].visible) {
+        ctx.save();
+        ctx.globalAlpha = state.layersMeta[lid].opacity;
+        ctx.drawImage(layerCanvases[lid], 0, 0, tc.width, tc.height);
+        ctx.restore();
+      }
+    }
+    return tc.toDataURL('image/jpeg', 0.72);
+  }
+
+  async function saveCurrentProject(silent = false) {
+    try {
+      const [sketchBlob, inkBlob, toneBlob] = await Promise.all([
+        canvasToBlob(layerCanvases.sketch, 'image/png'),
+        canvasToBlob(layerCanvases.ink, 'image/png'),
+        canvasToBlob(layerCanvases.tone, 'image/png'),
+      ]);
+      const thumbnail = await makeProjectThumbnail();
+      const record = {
+        id: state.projectId,
+        name: state.projectName,
+        updatedAt: Date.now(),
+        thumbnail,
+        resolution: state.resolution,
+        canvasW: state.canvasW,
+        canvasH: state.canvasH,
+        paperType: state.paperType,
+        photoBlob: state.photoBlob,
+        photoTransform: { ...state.photoTransform },
+        photoFilters: { ...state.photoFilters },
+        guides: { ...state.guides },
+        layersMeta: JSON.parse(JSON.stringify(state.layersMeta)),
+        layerBlobs: { sketch: sketchBlob, ink: inkBlob, tone: toneBlob },
+        strokeLog: state.strokeLog,
+      };
+      await dbPut('projects', record);
+      await savePrefs();
+      state.dirty = false;
+      if (!silent) showToast('IndexedDB에 저장되었습니다');
+    } catch (e) {
+      console.warn('IndexedDB save error:', e);
+      if (!silent) showToast('저장 실패: 로컬 file:// 제한 환경일 수 있습니다 (HTTPS/GitHub Pages 권장)', 2800);
+    }
+  }
+
+  async function loadProjectRecord(rec) {
+    state.projectId = rec.id;
+    state.projectName = rec.name || '어반 스케치';
+    state.resolution = rec.resolution || 1600;
+    state.paperType = rec.paperType || 'pure-white';
+    state.photoBlob = rec.photoBlob || null;
+    state.photoTransform = Object.assign(defaultPhotoTransform(), rec.photoTransform || {});
+    state.photoFilters = Object.assign(defaultPhotoFilters(), rec.photoFilters || {});
+    state.guides = Object.assign(defaultGuides(), rec.guides || {});
+    state.layersMeta = rec.layersMeta ? JSON.parse(JSON.stringify(rec.layersMeta)) : {
+      sketch: { visible: true, opacity: 1 },
+      ink: { visible: true, opacity: 1 },
+      tone: { visible: true, opacity: 1 },
+    };
+    state.strokeLog = Array.isArray(rec.strokeLog) ? rec.strokeLog : [];
+    state.undoneStrokeLogs = [];
+    state.undoStack = [];
+    state.redoStack = [];
+
+    initCanvasDimensions(rec.canvasW || 1600, rec.canvasH || 1200, false);
+
+    if (state.photoBlob) {
+      try {
+        state.photoImg = await loadImageFromBlob(state.photoBlob);
+        rebuildFilteredPhoto();
+      } catch {
+        state.photoImg = null;
+        state.filteredPhotoCanvas = null;
+      }
+    } else {
+      state.photoImg = null;
+      state.filteredPhotoCanvas = null;
+    }
+
+    for (const lid of LAYER_ORDER) {
+      layerCtxs[lid].clearRect(0, 0, state.canvasW, state.canvasH);
+      const blob = rec.layerBlobs && rec.layerBlobs[lid];
+      if (blob) {
+        try {
+          const img = await loadImageFromBlob(blob);
+          layerCtxs[lid].drawImage(img, 0, 0, state.canvasW, state.canvasH);
+        } catch (e) {
+          console.warn('Layer restore fail:', lid, e);
+        }
+      }
+    }
+
+    renderPaperLayer();
+    renderPhotoLayer();
+    renderGuides();
+    syncAllUI();
+    resetViewTransform();
+    await savePrefs();
+  }
+
+  /* =========================================================================
+     4. CANVAS SIZING, VIEWPORT TRANSFORM & COORDINATE MATH
+     ========================================================================= */
+  function initCanvasDimensions(w, h, preserveContent = true) {
+    let backups = null;
+    if (preserveContent && dom.sketchCanvas.width > 0) {
+      backups = {};
+      for (const lid of LAYER_ORDER) {
+        const tmp = document.createElement('canvas');
+        tmp.width = layerCanvases[lid].width;
+        tmp.height = layerCanvases[lid].height;
+        tmp.getContext('2d').drawImage(layerCanvases[lid], 0, 0);
+        backups[lid] = tmp;
+      }
+    }
+
+    state.canvasW = w;
+    state.canvasH = h;
+    dom.artboard.style.width = w + 'px';
+    dom.artboard.style.height = h + 'px';
+    dom.guideSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+    const allCanvases = [
+      dom.paperCanvas, dom.photoCanvas, dom.sketchCanvas,
+      dom.inkCanvas, dom.toneCanvas, dom.previewCanvas, dom.splitCanvas,
+    ];
+    for (const c of allCanvases) {
+      c.width = w;
+      c.height = h;
+    }
+
+    if (backups) {
+      for (const lid of LAYER_ORDER) {
+        layerCtxs[lid].drawImage(backups[lid], 0, 0, w, h);
+      }
+    }
+
+    computeFitScale();
+    applyViewTransform();
+    renderPaperLayer();
+    renderPhotoLayer();
+    renderGuides();
+  }
+
+  function computeFitScale() {
+    const rect = dom.stage.getBoundingClientRect();
+    const padW = window.innerWidth < 560 ? 28 : 136;
+    const padH = window.innerWidth < 560 ? 124 : 132;
+    const availW = Math.max(120, rect.width - padW);
+    const availH = Math.max(120, rect.height - padH);
+    state.fitScale = Math.min(availW / state.canvasW, availH / state.canvasH);
+  }
+
+  function applyViewTransform() {
+    const v = state.view;
+    const S = state.fitScale * v.scale;
+    const fx = v.flipX ? -1 : 1;
+    dom.artboard.style.transform =
+      `translate(calc(-50% + ${v.x}px), calc(-50% + ${v.y}px)) rotate(${v.rotation}deg) scaleX(${fx}) scale(${S})`;
+
+    const isDefault = Math.abs(v.x) < 1 && Math.abs(v.y) < 1 &&
+      Math.abs(v.scale - 1) < 0.01 && Math.abs(v.rotation) < 0.5 && !v.flipX;
+    dom.viewChip.classList.toggle('visible', !isDefault);
+    if (!isDefault) {
+      const flipTxt = v.flipX ? ' · 좌우반전' : '';
+      dom.viewChipText.textContent = `회전 ${Math.round(v.rotation)}° · ${Math.round(v.scale * 100)}%${flipTxt}`;
+    }
+    $('#btn-view-flip').classList.toggle('active', v.flipX);
+    $('#sl-view-rot').value = Math.round(v.rotation);
+    $('#out-view-rot').textContent = Math.round(v.rotation) + '°';
+
+    if (state.splitActive) updateSplitClip();
+  }
+
+  function resetViewTransform() {
+    state.view = { x: 0, y: 0, scale: 1, rotation: 0, flipX: false };
+    applyViewTransform();
+  }
+
+  function clientToCanvas(clientX, clientY) {
+    const rect = dom.stage.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const v = state.view;
+    const S = state.fitScale * v.scale;
+    const rad = -v.rotation * Math.PI / 180;
+    const dx = clientX - cx - v.x;
+    const dy = clientY - cy - v.y;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const rx = dx * cos - dy * sin;
+    const ry = dx * sin + dy * cos;
+    const ux = v.flipX ? -rx : rx;
+    const uy = ry;
+    return {
+      x: ux / S + state.canvasW / 2,
+      y: uy / S + state.canvasH / 2,
+    };
+  }
+
+  /* =========================================================================
+     5. PAPER TEXTURE LAYER (4 PROCEDURAL TEXTURES)
+     ========================================================================= */
+  const paperTileCache = {};
+
+  function buildPaperTile(type) {
+    if (paperTileCache[type]) return paperTileCache[type];
+    const size = 256;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+
+    if (type === 'pure-white') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+      paperTileCache[type] = c;
+      return c;
+    }
+
+    const palettes = {
+      'cotton-watercolor': { base: [248, 245, 238], grain: 9, fiber: 'rgba(180,170,152,0.09)' },
+      'cream-sketchbook':  { base: [244, 236, 217], grain: 11, fiber: 'rgba(175,155,120,0.11)' },
+      'kraft':             { base: [196, 162, 124], grain: 18, fiber: 'rgba(105,74,42,0.15)' },
+    };
+    const cfg = palettes[type] || palettes['cotton-watercolor'];
+    const imgData = ctx.createImageData(size, size);
+    const d = imgData.data;
+
+    // Deterministic pseudo-random organic paper grain
+    let seed = type.length * 1337 + 42;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967295;
+    };
+
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (rand() - 0.5) * cfg.grain * 2;
+      const tooth = (rand() > 0.92 ? -cfg.grain * 0.65 : 0);
+      d[i] = clamp(cfg.base[0] + n + tooth, 0, 255);
+      d[i + 1] = clamp(cfg.base[1] + n + tooth, 0, 255);
+      d[i + 2] = clamp(cfg.base[2] + n + tooth, 0, 255);
+      d[i + 3] = 255;
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    // Subtle organic cold-press fibers / dimples
+    ctx.strokeStyle = cfg.fiber;
+    ctx.lineWidth = 0.8;
+    for (let i = 0; i < 160; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const len = 4 + rand() * 14;
+      const ang = rand() * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+      ctx.stroke();
+    }
+    if (type === 'cotton-watercolor') {
+      // Soft cold-press bumps
+      for (let i = 0; i < 220; i++) {
+        ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.22)' : 'rgba(165,155,138,0.07)';
+        ctx.beginPath();
+        ctx.arc(rand() * size, rand() * size, 1.5 + rand() * 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    paperTileCache[type] = c;
+    return c;
+  }
+
+  function renderPaperLayer(targetCtx = paperCtx, w = state.canvasW, h = state.canvasH) {
+    const tile = buildPaperTile(state.paperType);
+    const pat = targetCtx.createPattern(tile, 'repeat');
+    targetCtx.save();
+    targetCtx.fillStyle = pat;
+    targetCtx.fillRect(0, 0, w, h);
+    targetCtx.restore();
+  }
+
+  /* =========================================================================
+     6. PHOTO IMPORT, OBSERVATION FILTERS & SPLIT COMPARE
+     ========================================================================= */
+  async function handlePhotoFile(file) {
+    if (!file) return;
+    try {
+      // Auto-correct EXIF orientation using createImageBitmap when available
+      let finalBlob = file;
+      if (window.createImageBitmap) {
+        try {
+          const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+          const maxSide = 2200;
+          const sc = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(bmp.width * sc));
+          c.height = Math.max(1, Math.round(bmp.height * sc));
+          c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+          bmp.close();
+          finalBlob = await canvasToBlob(c, 'image/jpeg', 0.92);
+        } catch {
+          // Fallback to original file blob
+        }
+      }
+      state.photoBlob = finalBlob;
+      state.photoImg = await loadImageFromBlob(finalBlob);
+      state.photoTransform = defaultPhotoTransform();
+      state.photoFilters.visible = true;
+
+      // Switch to Background Edit Mode automatically so user can position photo
+      setLockMode(false, true);
+      rebuildFilteredPhoto();
+      renderPhotoLayer();
+      syncPhotoUI();
+      scheduleAutoSave();
+      showToast('사진을 불러왔습니다. 위치·구도를 맞춘 뒤 잠금 버튼을 누르세요!', 2600);
+    } catch (err) {
+      console.error(err);
+      showToast('이미지를 불러오지 못했습니다.');
+    }
+  }
+
+  function rebuildFilteredPhoto() {
+    if (!state.photoImg) {
+      state.filteredPhotoCanvas = null;
+      return;
+    }
+    const img = state.photoImg;
+    const f = state.photoFilters;
+    const maxDim = 1280;
+    const sc = Math.min(1, maxDim / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+    const w = Math.max(1, Math.round((img.naturalWidth || img.width) * sc));
+    const h = Math.max(1, Math.round((img.naturalHeight || img.height) * sc));
+
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const needsPixelOp = f.brightness !== 100 || f.contrast !== 100 || f.grayscale || f.posterize > 0 || f.edge;
+    if (needsPixelOp) {
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      const bFactor = f.brightness / 100;
+      const cFactor = f.contrast / 100;
+      const levels = f.posterize;
+
+      // Pass 1: Brightness, Contrast, Grayscale, Posterize
+      const lum = f.edge ? new Float32Array(w * h) : null;
+      for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+        let r = ((data[i] * bFactor - 128) * cFactor) + 128;
+        let g = ((data[i + 1] * bFactor - 128) * cFactor) + 128;
+        let b = ((data[i + 2] * bFactor - 128) * cFactor) + 128;
+        r = clamp(r, 0, 255);
+        g = clamp(g, 0, 255);
+        b = clamp(b, 0, 255);
+
+        const y = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (lum) lum[p] = y;
+
+        if (f.grayscale) {
+          r = g = b = y;
+        }
+        if (levels >= 2) {
+          const step = 255 / (levels - 1);
+          r = Math.round(r / step) * step;
+          g = Math.round(g / step) * step;
+          b = Math.round(b / step) * step;
+        }
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+      }
+
+      // Pass 2: Sobel Edge Extraction (clean tracing outlines)
+      if (f.edge && lum) {
+        const out = new Uint8ClampedArray(data.length);
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = y * w + x;
+            const tl = lum[idx - w - 1], tc = lum[idx - w], tr = lum[idx - w + 1];
+            const ml = lum[idx - 1],                         mr = lum[idx + 1];
+            const bl = lum[idx + w - 1], bc = lum[idx + w], br = lum[idx + w + 1];
+            const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+            const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+            const mag = Math.sqrt(gx * gx + gy * gy);
+            const ink = clamp(255 - (mag * 0.95), 0, 255);
+            const o = idx * 4;
+            // Subtle crisp charcoal line on white
+            const v = ink < 225 ? ink : 255;
+            out[o] = v;
+            out[o + 1] = v;
+            out[o + 2] = v;
+            out[o + 3] = 255;
+          }
+        }
+        imgData.data.set(out);
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    state.filteredPhotoCanvas = c;
+  }
+
+  function drawPhotoToContext(ctx, srcImg, w, h, opacityOverride = null) {
+    if (!srcImg) return;
+    const t = state.photoTransform;
+    const iw = srcImg.naturalWidth || srcImg.width;
+    const ih = srcImg.naturalHeight || srcImg.height;
+    const baseFit = Math.min(w / iw, h / ih);
+    const drawW = iw * baseFit * t.scale;
+    const drawH = ih * baseFit * t.scale;
+
+    ctx.save();
+    ctx.globalAlpha = opacityOverride !== null ? opacityOverride : state.photoFilters.opacity;
+    ctx.translate(w / 2 + t.x, h / 2 + t.y);
+    ctx.rotate((t.rotation * Math.PI) / 180);
+    if (t.flipX) ctx.scale(-1, 1);
+    ctx.drawImage(srcImg, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.restore();
+  }
+
+  function renderPhotoLayer() {
+    photoCtx.clearRect(0, 0, state.canvasW, state.canvasH);
+    splitCtx.clearRect(0, 0, state.canvasW, state.canvasH);
+
+    if (!state.photoImg) return;
+
+    // When split compare is active, hide background photo under sketch on right side
+    // and draw full-opacity original photo on split-photo-canvas clipped to left side!
+    if (state.splitActive) {
+      drawPhotoToContext(splitCtx, state.photoImg, state.canvasW, state.canvasH, 1.0);
+      updateSplitClip();
+      return;
+    }
+
+    if (!state.photoFilters.visible) return;
+    const src = state.filteredPhotoCanvas || state.photoImg;
+    drawPhotoToContext(photoCtx, src, state.canvasW, state.canvasH);
+  }
+
+  function updateSplitClip() {
+    if (!state.splitActive) return;
+    const screenX = state.splitRatio * window.innerWidth;
+    dom.splitDivider.style.left = screenX + 'px';
+
+    // Convert screen split X to percentage across artboard width (respecting flipX)
+    const pTop = clientToCanvas(screenX, window.innerHeight * 0.5);
+    const pct = clamp((pTop.x / state.canvasW) * 100, 0, 100);
+    if (state.view.flipX) {
+      dom.splitCanvas.style.clipPath = `inset(0 0 0 ${pct}%)`;
+    } else {
+      dom.splitCanvas.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+    }
+  }
+
+  function toggleSplitCompare(forceVal = null) {
+    if (!state.photoImg && forceVal !== false) {
+      showToast('먼저 비교할 사진을 불러오세요');
+      return;
+    }
+    state.splitActive = forceVal !== null ? forceVal : !state.splitActive;
+    dom.splitCanvas.classList.toggle('active', state.splitActive);
+    dom.splitDivider.classList.toggle('active', state.splitActive);
+    dom.splitTagLeft.classList.toggle('active', state.splitActive);
+    dom.splitTagRight.classList.toggle('active', state.splitActive);
+    $('#btn-split-toggle').classList.toggle('active', state.splitActive);
+    renderPhotoLayer();
+  }
+
+  /* =========================================================================
+     7. COMPOSITION & PERSPECTIVE GUIDE ENGINE (SVG + EXPORT RENDERER)
+     ========================================================================= */
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function svgEl(tag, attrs = {}) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, String(v));
+    }
+    return el;
+  }
+
+  function renderGuides() {
+    const svg = dom.guideSvg;
+    svg.innerHTML = '';
+    svg.classList.toggle('locked', state.locked);
+
+    const g = state.guides;
+    if (!g.visible) return;
+
+    const W = state.canvasW;
+    const H = state.canvasH;
+    const sw = g.width * (W / 1000);
+    const col = g.color;
+
+    const defs = svgEl('defs');
+    const cp = svgEl('clipPath', { id: 'artboard-clip' });
+    cp.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H }));
+    defs.appendChild(cp);
+    svg.appendChild(defs);
+
+    const linesGroup = svgEl('g', {
+      'clip-path': 'url(#artboard-clip)',
+      stroke: col,
+      'stroke-width': sw,
+      'stroke-opacity': g.opacity,
+      fill: 'none',
+      'stroke-linecap': 'round',
+    });
+
+    const addLine = (x1, y1, x2, y2, dash = '', extraW = 1) => {
+      const attrs = { x1, y1, x2, y2 };
+      if (dash) attrs['stroke-dasharray'] = dash;
+      if (extraW !== 1) attrs['stroke-width'] = sw * extraW;
+      linesGroup.appendChild(svgEl('line', attrs));
+    };
+
+    // 1. Rule of Thirds
+    if (g.thirds) {
+      addLine(W / 3, 0, W / 3, H);
+      addLine((2 * W) / 3, 0, (2 * W) / 3, H);
+      addLine(0, H / 3, W, H / 3);
+      addLine(0, (2 * H) / 3, W, (2 * H) / 3);
+    }
+
+    // 2. Golden Ratio (Phi Grid 0.382 / 0.618)
+    if (g.golden) {
+      const a = 0.381966;
+      const b = 0.618034;
+      const dash = `${sw * 5} ${sw * 3}`;
+      addLine(W * a, 0, W * a, H, dash);
+      addLine(W * b, 0, W * b, H, dash);
+      addLine(0, H * a, W, H * a, dash);
+      addLine(0, H * b, W, H * b, dash);
+    }
+
+    // 3. Diagonals (Main + Reciprocal)
+    if (g.diagonals) {
+      addLine(0, 0, W, H);
+      addLine(W, 0, 0, H);
+      const dash = `${sw * 4} ${sw * 4}`;
+      addLine(0, H / 2, W / 2, 0, dash, 0.8);
+      addLine(W / 2, 0, W, H / 2, dash, 0.8);
+      addLine(W, H / 2, W / 2, H, dash, 0.8);
+      addLine(W / 2, H, 0, H / 2, dash, 0.8);
+    }
+
+    // 4. Crosshair Centerlines
+    if (g.cross) {
+      addLine(W / 2, 0, W / 2, H, '', 1.15);
+      addLine(0, H / 2, W, H / 2, '', 1.15);
+    }
+
+    // 5. Square Grid
+    if (g.grid) {
+      const div = clamp(g.gridDiv, 2, 20);
+      const cell = Math.min(W, H) / div;
+      const cols = Math.ceil(W / cell);
+      const rows = Math.ceil(H / cell);
+      const offX = (W - cols * cell) / 2;
+      const offY = (H - rows * cell) / 2;
+      for (let i = 0; i <= cols; i++) {
+        const x = offX + i * cell;
+        addLine(x, 0, x, H, '', 0.85);
+      }
+      for (let j = 0; j <= rows; j++) {
+        const y = offY + j * cell;
+        addLine(0, y, W, y, '', 0.85);
+      }
+    }
+
+    // 6. 1-Point & 2-Point Perspective
+    const hy = g.horizonY * H;
+    const drawVPRays = (vx, vy, count) => {
+      const len = Math.hypot(W, H) * 2.5;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2;
+        addLine(vx, vy, vx + Math.cos(ang) * len, vy + Math.sin(ang) * len, '', 0.8);
+      }
+    };
+
+    if (g.persp1 || g.persp2) {
+      // Horizon line (bolder)
+      addLine(0, hy, W, hy, '', 1.7);
+      const vp1x = g.vp1X * W;
+      drawVPRays(vp1x, hy, g.vpRays);
+      if (g.persp2) {
+        const vp2x = g.vp2X * W;
+        drawVPRays(vp2x, hy, g.vpRays);
+      }
+    }
+
+    // 7. Ellipse Guide (Cylinder / Cup / Bottle)
+    if (g.ellipse) {
+      const cx = g.ellCx * W;
+      const cy = g.ellCy * H;
+      const rx = Math.max(12, g.ellRx * W);
+      const ry = Math.max(8, g.ellRy * H);
+      const rot = g.ellRot;
+      const eg = svgEl('g', { transform: `translate(${cx} ${cy}) rotate(${rot})` });
+      eg.appendChild(svgEl('ellipse', { cx: 0, cy: 0, rx, ry, 'stroke-width': sw * 1.35 }));
+      // Major & minor axis lines + bounding box
+      const dash = `${sw * 4} ${sw * 3}`;
+      eg.appendChild(svgEl('line', { x1: -rx, y1: 0, x2: rx, y2: 0, 'stroke-dasharray': dash, 'stroke-width': sw * 0.85 }));
+      eg.appendChild(svgEl('line', { x1: 0, y1: -ry, x2: 0, y2: ry, 'stroke-dasharray': dash, 'stroke-width': sw * 0.85 }));
+      eg.appendChild(svgEl('rect', { x: -rx, y: -ry, width: rx * 2, height: ry * 2, 'stroke-dasharray': `${sw * 2} ${sw * 4}`, 'stroke-width': sw * 0.7, 'stroke-opacity': g.opacity * 0.65 }));
+      linesGroup.appendChild(eg);
+    }
+
+    // 8. Proportion Box (with Diagonals & Mid-cross)
+    if (g.propbox) {
+      const bx = g.boxX * W;
+      const by = g.boxY * H;
+      const bw = Math.max(30, g.boxW * W);
+      const bh = Math.max(30, g.boxH * H);
+      linesGroup.appendChild(svgEl('rect', { x: bx, y: by, width: bw, height: bh, 'stroke-width': sw * 1.4 }));
+      const dash = `${sw * 4} ${sw * 3}`;
+      addLine(bx, by, bx + bw, by + bh, dash, 0.9);
+      addLine(bx + bw, by, bx, by + bh, dash, 0.9);
+      addLine(bx + bw / 2, by, bx + bw / 2, by + bh, dash, 0.8);
+      addLine(bx, by + bh / 2, bx + bw, by + bh / 2, dash, 0.8);
+    }
+
+    svg.appendChild(linesGroup);
+
+    // ===== INTERACTIVE HANDLES (rendered outside artboard clip so off-canvas VPs are draggable!) =====
+    const handleGroup = svgEl('g', { class: 'guide-handle-group' });
+    const hRad = Math.max(15, 16 / Math.max(0.25, state.fitScale * state.view.scale));
+    const hStroke = Math.max(2, 2.5 / Math.max(0.25, state.fitScale * state.view.scale));
+    const fSize = Math.max(12, 12 / Math.max(0.25, state.fitScale * state.view.scale));
+
+    const addHandle = (x, y, id, label, fill = col) => {
+      const grp = svgEl('g', { class: 'guide-handle', 'data-handle': id });
+      grp.appendChild(svgEl('circle', {
+        cx: x, cy: y, r: hRad * 1.35, fill: 'transparent',
+      }));
+      grp.appendChild(svgEl('circle', {
+        cx: x, cy: y, r: hRad,
+        fill, stroke: '#ffffff', 'stroke-width': hStroke,
+      }));
+      if (label) {
+        const txt = svgEl('text', {
+          x, y: y + fSize * 0.36,
+          fill: fill === '#ffffff' ? '#111' : '#fff',
+          'font-size': fSize,
+          'font-weight': '700',
+          'text-anchor': 'middle',
+          'pointer-events': 'none',
+        });
+        txt.textContent = label;
+        grp.appendChild(txt);
+      }
+      handleGroup.appendChild(grp);
+    };
+
+    if (g.persp1 || g.persp2) {
+      const vp1x = g.vp1X * W;
+      // Extended dashed horizon outside artboard so off-canvas VP stays connected visually
+      const minX = Math.min(0, vp1x, g.persp2 ? g.vp2X * W : 0);
+      const maxX = Math.max(W, vp1x, g.persp2 ? g.vp2X * W : W);
+      if (minX < 0 || maxX > W) {
+        handleGroup.appendChild(svgEl('line', {
+          x1: minX, y1: hy, x2: maxX, y2: hy,
+          stroke: col, 'stroke-width': sw * 1.2, 'stroke-opacity': 0.55,
+          'stroke-dasharray': `${sw * 6} ${sw * 5}`, 'pointer-events': 'none',
+        }));
+      }
+      addHandle(vp1x, hy, 'vp1', 'VP1');
+      if (g.persp2) {
+        addHandle(g.vp2X * W, hy, 'vp2', 'VP2');
+      }
+      addHandle(W * 0.06, hy, 'horizon', 'H', '#ff9800');
+    }
+
+    if (g.ellipse) {
+      const cx = g.ellCx * W;
+      const cy = g.ellCy * H;
+      const rx = Math.max(12, g.ellRx * W);
+      const ry = Math.max(8, g.ellRy * H);
+      const rad = (g.ellRot * Math.PI) / 180;
+      const cos = Math.cos(rad), sin = Math.sin(rad);
+      const rxX = cx + rx * cos, rxY = cy + rx * sin;
+      const ryX = cx - ry * sin, ryY = cy + ry * cos;
+      const rotX = cx - (rx + hRad * 2.2) * cos, rotY = cy - (rx + hRad * 2.2) * sin;
+
+      handleGroup.appendChild(svgEl('line', {
+        x1: cx - rx * cos, y1: cy - rx * sin, x2: rotX, y2: rotY,
+        stroke: col, 'stroke-width': sw, 'pointer-events': 'none',
+      }));
+      addHandle(cx, cy, 'ell-center', '⊕');
+      addHandle(rxX, rxY, 'ell-rx', 'W', '#00bcd4');
+      addHandle(ryX, ryY, 'ell-ry', 'H', '#00bcd4');
+      addHandle(rotX, rotY, 'ell-rot', '↻', '#ff9800');
+    }
+
+    if (g.propbox) {
+      const bx = g.boxX * W;
+      const by = g.boxY * H;
+      const bw = Math.max(30, g.boxW * W);
+      const bh = Math.max(30, g.boxH * H);
+      addHandle(bx + bw / 2, by + bh / 2, 'box-move', '✥');
+      addHandle(bx, by, 'box-tl', '↖', '#00bcd4');
+      addHandle(bx + bw, by + bh, 'box-br', '↘', '#00bcd4');
+    }
+
+    svg.appendChild(handleGroup);
+  }
+
+  // Export renderer: draws guide lines onto a 2D export canvas cleanly
+  function drawGuidesToContext(ctx, W, H) {
+    const g = state.guides;
+    if (!g.visible) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    ctx.clip();
+    ctx.strokeStyle = g.color;
+    ctx.globalAlpha = g.opacity;
+    const sw = g.width * (W / 1000);
+    ctx.lineWidth = sw;
+    ctx.lineCap = 'round';
+
+    const line = (x1, y1, x2, y2, dash = [], mult = 1) => {
+      ctx.save();
+      ctx.lineWidth = sw * mult;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    if (g.thirds) {
+      line(W / 3, 0, W / 3, H); line((2 * W) / 3, 0, (2 * W) / 3, H);
+      line(0, H / 3, W, H / 3); line(0, (2 * H) / 3, W, (2 * H) / 3);
+    }
+    if (g.golden) {
+      const a = 0.381966, b = 0.618034, d = [sw * 5, sw * 3];
+      line(W * a, 0, W * a, H, d); line(W * b, 0, W * b, H, d);
+      line(0, H * a, W, H * a, d); line(0, H * b, W, H * b, d);
+    }
+    if (g.diagonals) {
+      line(0, 0, W, H); line(W, 0, 0, H);
+      const d = [sw * 4, sw * 4];
+      line(0, H / 2, W / 2, 0, d, 0.8); line(W / 2, 0, W, H / 2, d, 0.8);
+      line(W, H / 2, W / 2, H, d, 0.8); line(W / 2, H, 0, H / 2, d, 0.8);
+    }
+    if (g.cross) {
+      line(W / 2, 0, W / 2, H, [], 1.15); line(0, H / 2, W, H / 2, [], 1.15);
+    }
+    if (g.grid) {
+      const div = clamp(g.gridDiv, 2, 20);
+      const cell = Math.min(W, H) / div;
+      const cols = Math.ceil(W / cell), rows = Math.ceil(H / cell);
+      const offX = (W - cols * cell) / 2, offY = (H - rows * cell) / 2;
+      for (let i = 0; i <= cols; i++) line(offX + i * cell, 0, offX + i * cell, H, [], 0.85);
+      for (let j = 0; j <= rows; j++) line(0, offY + j * cell, W, offY + j * cell, [], 0.85);
+    }
+    if (g.persp1 || g.persp2) {
+      const hy = g.horizonY * H;
+      line(0, hy, W, hy, [], 1.7);
+      const len = Math.hypot(W, H) * 2.5;
+      const rays = (vx) => {
+        for (let i = 0; i < g.vpRays; i++) {
+          const ang = (i / g.vpRays) * Math.PI * 2;
+          line(vx, hy, vx + Math.cos(ang) * len, hy + Math.sin(ang) * len, [], 0.8);
+        }
+      };
+      rays(g.vp1X * W);
+      if (g.persp2) rays(g.vp2X * W);
+    }
+    if (g.ellipse) {
+      const cx = g.ellCx * W, cy = g.ellCy * H;
+      const rx = Math.max(12, g.ellRx * W), ry = Math.max(8, g.ellRy * H);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((g.ellRot * Math.PI) / 180);
+      ctx.lineWidth = sw * 1.35;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([sw * 4, sw * 3]);
+      ctx.lineWidth = sw * 0.85;
+      ctx.beginPath(); ctx.moveTo(-rx, 0); ctx.lineTo(rx, 0); ctx.moveTo(0, -ry); ctx.lineTo(0, ry); ctx.stroke();
+      ctx.restore();
+    }
+    if (g.propbox) {
+      const bx = g.boxX * W, by = g.boxY * H, bw = Math.max(30, g.boxW * W), bh = Math.max(30, g.boxH * H);
+      ctx.lineWidth = sw * 1.4;
+      ctx.strokeRect(bx, by, bw, bh);
+      const d = [sw * 4, sw * 3];
+      line(bx, by, bx + bw, by + bh, d, 0.9);
+      line(bx + bw, by, bx, by + bh, d, 0.9);
+      line(bx + bw / 2, by, bx + bw / 2, by + bh, d, 0.8);
+      line(bx, by + bh / 2, bx + bw, by + bh / 2, d, 0.8);
+    }
+    ctx.restore();
+  }
+
+  // Handle dragging inside Guide SVG (only active when unlocked!)
+  let activeGuideHandle = null;
+  let guideDragStart = null;
+
+  dom.guideSvg.addEventListener('pointerdown', (e) => {
+    if (state.locked) return;
+    const hEl = e.target.closest('.guide-handle');
+    if (!hEl) return;
+    e.stopPropagation();
+    e.preventDefault();
+    activeGuideHandle = hEl.getAttribute('data-handle');
+    dom.guideSvg.setPointerCapture(e.pointerId);
+    guideDragStart = {
+      pt: clientToCanvas(e.clientX, e.clientY),
+      guidesSnap: { ...state.guides },
+    };
+  });
+
+  dom.guideSvg.addEventListener('pointermove', (e) => {
+    if (!activeGuideHandle || !guideDragStart) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const pt = clientToCanvas(e.clientX, e.clientY);
+    const W = state.canvasW, H = state.canvasH;
+    const g = state.guides;
+    const snap = guideDragStart.guidesSnap;
+    const dx = (pt.x - guideDragStart.pt.x) / W;
+    const dy = (pt.y - guideDragStart.pt.y) / H;
+
+    switch (activeGuideHandle) {
+      case 'horizon':
+        g.horizonY = clamp(pt.y / H, 0.04, 0.96);
+        break;
+      case 'vp1':
+        g.vp1X = clamp(pt.x / W, -1.5, 1.5);
+        g.horizonY = clamp(pt.y / H, 0.04, 0.96);
+        break;
+      case 'vp2':
+        g.vp2X = clamp(pt.x / W, -0.5, 2.5);
+        g.horizonY = clamp(pt.y / H, 0.04, 0.96);
+        break;
+      case 'ell-center':
+        g.ellCx = clamp(snap.ellCx + dx, 0.05, 0.95);
+        g.ellCy = clamp(snap.ellCy + dy, 0.05, 0.95);
+        break;
+      case 'ell-rx': {
+        const cx = g.ellCx * W, cy = g.ellCy * H;
+        const dist = Math.hypot(pt.x - cx, pt.y - cy);
+        g.ellRx = clamp(dist / W, 0.03, 0.55);
+        break;
+      }
+      case 'ell-ry': {
+        const cx = g.ellCx * W, cy = g.ellCy * H;
+        const dist = Math.hypot(pt.x - cx, pt.y - cy);
+        g.ellRy = clamp(dist / H, 0.015, 0.50);
+        break;
+      }
+      case 'ell-rot': {
+        const cx = g.ellCx * W, cy = g.ellCy * H;
+        const ang = (Math.atan2(cy - pt.y, cx - pt.x) * 180) / Math.PI;
+        g.ellRot = clamp(Math.round(ang), -90, 90);
+        break;
+      }
+      case 'box-move':
+        g.boxX = clamp(snap.boxX + dx, 0, 1 - g.boxW);
+        g.boxY = clamp(snap.boxY + dy, 0, 1 - g.boxH);
+        break;
+      case 'box-tl': {
+        const right = snap.boxX + snap.boxW;
+        const bottom = snap.boxY + snap.boxH;
+        g.boxX = clamp(pt.x / W, 0.02, right - 0.08);
+        g.boxY = clamp(pt.y / H, 0.02, bottom - 0.08);
+        g.boxW = right - g.boxX;
+        g.boxH = bottom - g.boxY;
+        break;
+      }
+      case 'box-br':
+        g.boxW = clamp(pt.x / W - snap.boxX, 0.08, 0.98 - snap.boxX);
+        g.boxH = clamp(pt.y / H - snap.boxY, 0.08, 0.98 - snap.boxY);
+        break;
+    }
+
+    renderGuides();
+    syncGuideUI();
+  });
+
+  const endGuideDrag = () => {
+    if (!activeGuideHandle) return;
+    activeGuideHandle = null;
+    guideDragStart = null;
+    scheduleAutoSave();
+  };
+  dom.guideSvg.addEventListener('pointerup', endGuideDrag);
+  dom.guideSvg.addEventListener('pointercancel', endGuideDrag);
+
+  /* =========================================================================
+     8. SKETCH-SPECIALIZED PEN ENGINE (S-PEN PRESSURE, TILT, MULTIPLY, HATCH)
+     ========================================================================= */
+  // Pre-build a 64x64 organic graphite grain texture for the Pencil tool
+  const pencilGrainCanvas = (() => {
+    const s = 64;
+    const c = document.createElement('canvas');
+    c.width = s; c.height = s;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(s, s);
+    let seed = 918273;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967295;
+    };
+    for (let y = 0; y < s; y++) {
+      for (let x = 0; x < s; x++) {
+        const dx = (x - s / 2) / (s / 2);
+        const dy = (y - s / 2) / (s / 2);
+        const dist = Math.hypot(dx, dy);
+        const idx = (y * s + x) * 4;
+        if (dist >= 1) {
+          img.data[idx + 3] = 0;
+        } else {
+          const falloff = Math.pow(1 - dist, 1.35);
+          const grain = rand() > 0.24 ? (0.45 + rand() * 0.55) : 0.08;
+          img.data[idx] = 0;
+          img.data[idx + 1] = 0;
+          img.data[idx + 2] = 0;
+          img.data[idx + 3] = Math.round(255 * falloff * grain);
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  })();
+
+  const tintedPencilCache = new Map();
+  function getTintedPencilStamp(color) {
+    if (tintedPencilCache.has(color)) return tintedPencilCache.get(color);
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(pencilGrainCanvas, 0, 0);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 64, 64);
+    if (tintedPencilCache.size > 20) tintedPencilCache.clear();
+    tintedPencilCache.set(color, c);
+    return c;
+  }
+
+  // Render a single segment or full stroke cleanly on any 2D context (reused by Live Drawing & Timelapse!)
+  function renderStrokeSegment(ctx, cfg, p0, p1) {
+    const tool = cfg.tool;
+    const color = cfg.color;
+    const baseSize = cfg.size;
+    const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+
+    if (tool === 'liner' || tool === 'gel') {
+      const p = ((p0.p || 0.5) + (p1.p || 0.5)) * 0.5;
+      const w = baseSize * (tool === 'liner' ? (0.85 + p * 0.30) : (0.9 + p * 0.2));
+      ctx.save();
+      ctx.strokeStyle = tool === 'gel' ? '#ffffff' : color;
+      ctx.globalAlpha = tool === 'gel' ? 1.0 : cfg.opacity;
+      ctx.lineWidth = Math.max(0.8, w);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    if (tool === 'eraser') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.strokeStyle = '#000000';
+      ctx.globalAlpha = 1.0;
+      ctx.lineWidth = Math.max(2, baseSize);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    if (tool === 'marker') {
+      // Drawn at full uniform opacity on preview canvas, then composited with multiply + cfg.opacity on commit
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = cfg._directMultiply ? cfg.opacity : 1.0;
+      if (cfg._directMultiply) ctx.globalCompositeOperation = 'multiply';
+      ctx.lineWidth = Math.max(4, baseSize * (0.9 + (p1.p || 0.5) * 0.25));
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    if (tool === 'pencil') {
+      const stamp = getTintedPencilStamp(color);
+      const step = Math.max(0.9, baseSize * 0.24);
+      const steps = Math.max(1, Math.ceil(dist / step));
+      ctx.save();
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = p0.x + (p1.x - p0.x) * t;
+        const y = p0.y + (p1.y - p0.y) * t;
+        const p = clamp((p0.p || 0.5) + ((p1.p || 0.5) - (p0.p || 0.5)) * t, 0.12, 1.0);
+        const tx = (p0.tx || 0) + ((p1.tx || 0) - (p0.tx || 0)) * t;
+        const ty = (p0.ty || 0) + ((p1.ty || 0) - (p0.ty || 0)) * t;
+        const tiltMag = Math.hypot(tx, ty);
+        const tiltFactor = tiltMag > 22 ? clamp((tiltMag - 22) / 40, 0, 1) : 0;
+
+        // Pressure modulates width & graphite density; Tilt widens into broad side-shading!
+        const radX = baseSize * (0.65 + p * 0.65) * (1 + tiltFactor * 2.8);
+        const radY = baseSize * (0.65 + p * 0.65) * (1 + tiltFactor * 0.35);
+        const alpha = clamp(cfg.opacity * (0.28 + p * 0.72) * (1 - tiltFactor * 0.42), 0.04, 0.95);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(x, y);
+        if (tiltFactor > 0.05) {
+          ctx.rotate(Math.atan2(ty, tx));
+        } else {
+          ctx.rotate((x * 13 + y * 7) % 6.28);
+        }
+        ctx.drawImage(stamp, -radX, -radY, radX * 2, radY * 2);
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (tool === 'fountain') {
+      const nibAspect = cfg.nibAspect || 0.42;
+      const nibAngle = ((cfg.nibAngle != null ? cfg.nibAngle : -35) * Math.PI) / 180;
+      const step = Math.max(0.7, baseSize * 0.16);
+      const steps = Math.max(1, Math.ceil(dist / step));
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.globalAlpha = cfg.opacity;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = p0.x + (p1.x - p0.x) * t;
+        const y = p0.y + (p1.y - p0.y) * t;
+        const p = clamp((p0.p || 0.5) + ((p1.p || 0.5) - (p0.p || 0.5)) * t, 0.15, 1.0);
+        const rx = Math.max(0.8, (baseSize * (0.55 + p * 0.85)) * 0.55);
+        const ry = Math.max(0.45, rx * nibAspect);
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, nibAngle, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (tool === 'hatch') {
+      // World-space locked parallel hatching strokes clipped inside circular brush footprint
+      const angleRad = ((cfg.angle != null ? cfg.angle : -45) * Math.PI) / 180;
+      const spacing = Math.max(4, cfg.spacing || 10);
+      const R = Math.max(6, baseSize * 0.5);
+      const tx = Math.cos(angleRad), ty = Math.sin(angleRad);
+      const nx = -ty, ny = tx;
+      const step = Math.max(3, R * 0.35);
+      const steps = Math.max(1, Math.ceil(dist / step));
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = cfg.opacity;
+      ctx.lineWidth = Math.max(1.1, spacing * 0.16);
+      ctx.lineCap = 'round';
+
+      for (let s = 0; s <= steps; s++) {
+        const u = s / steps;
+        const cx = p0.x + (p1.x - p0.x) * u;
+        const cy = p0.y + (p1.y - p0.y) * u;
+        const proj = cx * nx + cy * ny;
+        const kMin = Math.ceil((proj - R) / spacing);
+        const kMax = Math.floor((proj + R) / spacing);
+        ctx.beginPath();
+        for (let k = kMin; k <= kMax; k++) {
+          const d = k * spacing - proj;
+          const halfChord = Math.sqrt(Math.max(0, R * R - d * d));
+          if (halfChord < 1.2) continue;
+          const bx = cx + nx * d;
+          const by = cy + ny * d;
+          ctx.moveTo(bx - tx * halfChord, by - ty * halfChord);
+          ctx.lineTo(bx + tx * halfChord, by + ty * halfChord);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function renderFullStroke(ctx, strokeObj) {
+    const pts = strokeObj.pts;
+    if (!pts || pts.length === 0) return;
+    const toPt = (arr) => ({ x: arr[0], y: arr[1], p: arr[2], tx: arr[3] || 0, ty: arr[4] || 0 });
+
+    if (strokeObj.tool === 'marker') {
+      // Render to offscreen stroke buffer first so within-stroke alpha stays smooth, then multiply onto ctx
+      const tmp = document.createElement('canvas');
+      tmp.width = ctx.canvas.width;
+      tmp.height = ctx.canvas.height;
+      const tctx = tmp.getContext('2d');
+      const cfgNoMult = { ...strokeObj, _directMultiply: false };
+      if (pts.length === 1) {
+        renderStrokeSegment(tctx, cfgNoMult, toPt(pts[0]), toPt(pts[0]));
+      } else {
+        for (let i = 1; i < pts.length; i++) {
+          renderStrokeSegment(tctx, cfgNoMult, toPt(pts[i - 1]), toPt(pts[i]));
+        }
+      }
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.globalAlpha = strokeObj.opacity;
+      ctx.drawImage(tmp, 0, 0);
+      ctx.restore();
+      return;
+    }
+
+    if (pts.length === 1) {
+      renderStrokeSegment(ctx, strokeObj, toPt(pts[0]), toPt(pts[0]));
+      return;
+    }
+    for (let i = 1; i < pts.length; i++) {
+      renderStrokeSegment(ctx, strokeObj, toPt(pts[i - 1]), toPt(pts[i]));
+    }
+  }
+
+  /* =========================================================================
+     9. DIRTY-BBOX UNDO / REDO HISTORY STACK
+     ========================================================================= */
+  function captureLayerPatch(layerId, bbox) {
+    const W = state.canvasW, H = state.canvasH;
+    const x = clamp(Math.floor(bbox.minX), 0, W - 1);
+    const y = clamp(Math.floor(bbox.minY), 0, H - 1);
+    const x2 = clamp(Math.ceil(bbox.maxX), x + 1, W);
+    const y2 = clamp(Math.ceil(bbox.maxY), y + 1, H);
+    const w = Math.max(1, x2 - x);
+    const h = Math.max(1, y2 - y);
+    return {
+      x, y, w, h,
+      data: layerCtxs[layerId].getImageData(x, y, w, h),
+    };
+  }
+
+  function pushUndoEntry(entry) {
+    state.undoStack.push(entry);
+    if (state.undoStack.length > state.maxUndo) {
+      state.undoStack.shift();
+    }
+    state.redoStack = [];
+    state.undoneStrokeLogs = [];
+    updateUndoRedoButtons();
+  }
+
+  function performUndo() {
+    if (state.undoStack.length === 0) {
+      showToast('더 이상 실행 취소할 작업이 없습니다', 1100);
+      return;
+    }
+    const entry = state.undoStack.pop();
+    const ctx = layerCtxs[entry.layerId];
+    if (entry.before) {
+      ctx.putImageData(entry.before.data, entry.before.x, entry.before.y);
+    }
+    state.redoStack.push(entry);
+
+    if (entry.logAdded && state.strokeLog.length > 0) {
+      state.undoneStrokeLogs.push(state.strokeLog.pop());
+    }
+    updateUndoRedoButtons();
+    scheduleAutoSave();
+    showToast('실행 취소 (Undo)', 900);
+  }
+
+  function performRedo() {
+    if (state.redoStack.length === 0) {
+      showToast('다시 실행할 작업이 없습니다', 1100);
+      return;
+    }
+    const entry = state.redoStack.pop();
+    const ctx = layerCtxs[entry.layerId];
+    if (entry.after) {
+      ctx.putImageData(entry.after.data, entry.after.x, entry.after.y);
+    }
+    state.undoStack.push(entry);
+
+    if (entry.logAdded && state.undoneStrokeLogs.length > 0) {
+      state.strokeLog.push(state.undoneStrokeLogs.pop());
+    }
+    updateUndoRedoButtons();
+    scheduleAutoSave();
+    showToast('다시 실행 (Redo)', 900);
+  }
+
+  function clearLayerWithUndo(layerId) {
+    const fullBox = { minX: 0, minY: 0, maxX: state.canvasW, maxY: state.canvasH };
+    const before = captureLayerPatch(layerId, fullBox);
+    layerCtxs[layerId].clearRect(0, 0, state.canvasW, state.canvasH);
+    const after = captureLayerPatch(layerId, fullBox);
+    state.strokeLog.push({ type: 'clear', layerId });
+    pushUndoEntry({ layerId, before, after, logAdded: true });
+    scheduleAutoSave();
+    showToast(`${LAYER_LABELS[layerId]} 지워짐`);
+  }
+
+  function updateUndoRedoButtons() {
+    $('#btn-undo').disabled = state.undoStack.length === 0;
+    $('#btn-redo').disabled = state.redoStack.length === 0;
+  }
+
+  /* =========================================================================
+     10. S-PEN DRAWING, AUTO-SNAP LINE, MULTI-TOUCH & VIEW/PHOTO GESTURES
+     ========================================================================= */
+  const activeTouches = new Map(); // pointerId -> { x, y, startX, startY, startT }
+  let multiTouchPeakCount = 0;
+  let multiTouchMoved = false;
+  let multiTouchStartTime = 0;
+  let pinchState = null;
+
+  let bgDrag = null;
+  let viewDrag = null;
+
+  // Active stroke state
+  let stroke = null;
+  let snapTimer = null;
+
+  function getActiveDrawConfig(isSideBtnEraser = false) {
+    const toolName = isSideBtnEraser ? 'eraser' : state.activeTool;
+    const cfg = state.toolConfigs[toolName];
+    return {
+      tool: toolName,
+      color: cfg.color,
+      size: cfg.size,
+      opacity: cfg.opacity,
+      angle: cfg.angle,
+      spacing: cfg.spacing,
+      nibAspect: cfg.nibAspect,
+      nibAngle: cfg.nibAngle,
+      sub: cfg.sub,
+    };
+  }
+
+  function positionPreviewCanvasForLayer(layerId, toolCfg) {
+    const zMap = { sketch: 35, ink: 45, tone: 55 };
+    dom.previewCanvas.style.zIndex = zMap[layerId] || 55;
+    // For marker tool, preview canvas displays with tool's opacity & multiply so user sees real wash live!
+    if (toolCfg.tool === 'marker') {
+      dom.previewCanvas.style.opacity = String(toolCfg.opacity);
+      dom.previewCanvas.style.mixBlendMode = 'multiply';
+    } else {
+      dom.previewCanvas.style.opacity = String(state.layersMeta[layerId].opacity);
+      dom.previewCanvas.style.mixBlendMode = 'normal';
+    }
+  }
+
+  function resetPreviewCanvas() {
+    previewCtx.clearRect(0, 0, state.canvasW, state.canvasH);
+    dom.previewCanvas.style.opacity = '1';
+    dom.previewCanvas.style.mixBlendMode = 'normal';
+  }
+
+  function updateStrokeBBox(bbox, pt, pad) {
+    if (pt.x - pad < bbox.minX) bbox.minX = pt.x - pad;
+    if (pt.y - pad < bbox.minY) bbox.minY = pt.y - pad;
+    if (pt.x + pad > bbox.maxX) bbox.maxX = pt.x + pad;
+    if (pt.y + pad > bbox.maxY) bbox.maxY = pt.y + pad;
+  }
+
+  function triggerAutoStraightLineSnap() {
+    if (!stroke || stroke.snapped || stroke.pts.length < 3) return;
+    const pStart = stroke.pts[0];
+    const pEnd = stroke.pts[stroke.pts.length - 1];
+    const totalLen = Math.hypot(pEnd.x - pStart.x, pEnd.y - pStart.y);
+    if (totalLen < 18) return; // Don't snap tiny dots
+
+    stroke.snapped = true;
+    redrawSnappedPreview(pEnd);
+    showToast('직선 자동 보정됨 (끝점 드래그로 각도 조정)', 1400);
+  }
+
+  function redrawSnappedPreview(pEnd) {
+    if (!stroke) return;
+    const pStart = stroke.pts[0];
+    const cfg = stroke.cfg;
+
+    if (cfg.tool === 'eraser') {
+      // Restore layer from pre-stroke full backup and draw clean erased straight line
+      if (stroke.eraserFullBefore) {
+        layerCtxs[stroke.layerId].putImageData(stroke.eraserFullBefore, 0, 0);
+      }
+      renderStrokeSegment(layerCtxs[stroke.layerId], cfg, pStart, pEnd);
+    } else {
+      previewCtx.clearRect(0, 0, state.canvasW, state.canvasH);
+      renderStrokeSegment(previewCtx, cfg, pStart, pEnd);
+    }
+    stroke.snapEnd = { ...pEnd };
+    const pad = Math.max(24, cfg.size * 3.5);
+    updateStrokeBBox(stroke.bbox, pStart, pad);
+    updateStrokeBBox(stroke.bbox, pEnd, pad);
+  }
+
+  function beginDrawingStroke(e) {
+    const layerId = state.activeLayer;
+    if (!state.layersMeta[layerId].visible) {
+      showToast(`${LAYER_LABELS[layerId]}이(가) 숨김 상태입니다. 눈 아이콘을 켜주세요.`, 1600);
+      return;
+    }
+
+    // S-Pen side button check: buttons bit 5 (32) or button === 5
+    const isSideBtnEraser = e.pointerType === 'pen' && ((e.buttons & 32) !== 0 || e.button === 5);
+    const cfg = getActiveDrawConfig(isSideBtnEraser);
+    const ptCanvas = clientToCanvas(e.clientX, e.clientY);
+    const pt = {
+      x: ptCanvas.x,
+      y: ptCanvas.y,
+      p: e.pointerType === 'pen' ? clamp(e.pressure || 0.5, 0.05, 1.0) : 0.65,
+      tx: e.tiltX || 0,
+      ty: e.tiltY || 0,
+    };
+
+    const pad = Math.max(24, cfg.size * 3.5);
+    const bbox = {
+      minX: pt.x - pad,
+      minY: pt.y - pad,
+      maxX: pt.x + pad,
+      maxY: pt.y + pad,
+    };
+
+    let eraserFullBefore = null;
+    if (cfg.tool === 'eraser') {
+      eraserFullBefore = layerCtxs[layerId].getImageData(0, 0, state.canvasW, state.canvasH);
+    } else {
+      resetPreviewCanvas();
+      positionPreviewCanvasForLayer(layerId, cfg);
+    }
+
+    stroke = {
+      pointerId: e.pointerId,
+      layerId,
+      cfg,
+      pts: [pt],
+      lastPt: pt,
+      bbox,
+      snapped: false,
+      snapEnd: null,
+      stillAnchor: { x: pt.x, y: pt.y },
+      eraserFullBefore,
+      isSideBtnEraser,
+    };
+
+    if (isSideBtnEraser) {
+      showToast('S펜 버튼: 임시 지우개', 800);
+    }
+
+    // Draw initial dab
+    if (cfg.tool === 'eraser') {
+      renderStrokeSegment(layerCtxs[layerId], cfg, pt, pt);
+    } else {
+      renderStrokeSegment(previewCtx, cfg, pt, pt);
+    }
+
+    dom.stage.setPointerCapture(e.pointerId);
+  }
+
+  function continueDrawingStroke(e) {
+    if (!stroke || stroke.pointerId !== e.pointerId) return;
+
+    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    const cfg = stroke.cfg;
+    const pad = Math.max(24, cfg.size * 3.5);
+
+    for (const ev of events) {
+      const cPt = clientToCanvas(ev.clientX, ev.clientY);
+      const pt = {
+        x: cPt.x,
+        y: cPt.y,
+        p: ev.pointerType === 'pen' ? clamp(ev.pressure || 0.5, 0.05, 1.0) : 0.65,
+        tx: ev.tiltX || 0,
+        ty: ev.tiltY || 0,
+      };
+
+      if (stroke.snapped) {
+        redrawSnappedPreview(pt);
+        continue;
+      }
+
+      const d = Math.hypot(pt.x - stroke.lastPt.x, pt.y - stroke.lastPt.y);
+      if (d < 0.75) continue;
+
+      if (cfg.tool === 'eraser') {
+        renderStrokeSegment(layerCtxs[stroke.layerId], cfg, stroke.lastPt, pt);
+      } else {
+        renderStrokeSegment(previewCtx, cfg, stroke.lastPt, pt);
+      }
+
+      stroke.pts.push(pt);
+      stroke.lastPt = pt;
+      updateStrokeBBox(stroke.bbox, pt, pad);
+
+      // Auto Straight-Line Snap timer check (hold steady for 400ms)
+      if (state.snapLine) {
+        const drift = Math.hypot(pt.x - stroke.stillAnchor.x, pt.y - stroke.stillAnchor.y);
+        if (drift > 7) {
+          stroke.stillAnchor = { x: pt.x, y: pt.y };
+          clearTimeout(snapTimer);
+          snapTimer = setTimeout(triggerAutoStraightLineSnap, 400);
+        }
+      }
+    }
+  }
+
+  function finishDrawingStroke(e) {
+    if (!stroke || (e && stroke.pointerId !== e.pointerId)) return;
+    clearTimeout(snapTimer);
+    snapTimer = null;
+
+    const s = stroke;
+    stroke = null;
+    const ctx = layerCtxs[s.layerId];
+    const W = state.canvasW, H = state.canvasH;
+    const x = clamp(Math.floor(s.bbox.minX), 0, W - 1);
+    const y = clamp(Math.floor(s.bbox.minY), 0, H - 1);
+    const x2 = clamp(Math.ceil(s.bbox.maxX), x + 1, W);
+    const y2 = clamp(Math.ceil(s.bbox.maxY), y + 1, H);
+    const bw = Math.max(1, x2 - x);
+    const bh = Math.max(1, y2 - y);
+
+    let beforePatch = null;
+    if (s.cfg.tool === 'eraser') {
+      // Extract dirty bbox from eraserFullBefore
+      const tmp = document.createElement('canvas');
+      tmp.width = W; tmp.height = H;
+      tmp.getContext('2d').putImageData(s.eraserFullBefore, 0, 0);
+      beforePatch = { x, y, w: bw, h: bh, data: tmp.getContext('2d').getImageData(x, y, bw, bh) };
+    } else {
+      beforePatch = { x, y, w: bw, h: bh, data: ctx.getImageData(x, y, bw, bh) };
+      ctx.save();
+      if (s.cfg.tool === 'marker') {
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.globalAlpha = s.cfg.opacity;
+      } else {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1.0;
+      }
+      ctx.drawImage(dom.previewCanvas, 0, 0);
+      ctx.restore();
+      resetPreviewCanvas();
+    }
+
+    const afterPatch = { x, y, w: bw, h: bh, data: ctx.getImageData(x, y, bw, bh) };
+
+    // Build compact stroke log entry for Timelapse replay
+    let logPts;
+    if (s.snapped && s.snapEnd) {
+      const a = s.pts[0], b = s.snapEnd;
+      logPts = [
+        [Math.round(a.x * 10) / 10, Math.round(a.y * 10) / 10, Math.round(a.p * 100) / 100, Math.round(a.tx), Math.round(a.ty)],
+        [Math.round(b.x * 10) / 10, Math.round(b.y * 10) / 10, Math.round(b.p * 100) / 100, Math.round(b.tx), Math.round(b.ty)],
+      ];
+    } else {
+      // Decimate slightly if > 160 points to keep IndexedDB nimble while keeping crisp curves
+      const stride = s.pts.length > 160 ? Math.ceil(s.pts.length / 140) : 1;
+      logPts = [];
+      for (let i = 0; i < s.pts.length; i += stride) {
+        const p = s.pts[i];
+        logPts.push([
+          Math.round(p.x * 10) / 10,
+          Math.round(p.y * 10) / 10,
+          Math.round(p.p * 100) / 100,
+          Math.round(p.tx),
+          Math.round(p.ty),
+        ]);
+      }
+      const last = s.pts[s.pts.length - 1];
+      const lp = logPts[logPts.length - 1];
+      if (!lp || Math.hypot(lp[0] - last.x, lp[1] - last.y) > 0.5) {
+        logPts.push([
+          Math.round(last.x * 10) / 10,
+          Math.round(last.y * 10) / 10,
+          Math.round(last.p * 100) / 100,
+          Math.round(last.tx),
+          Math.round(last.ty),
+        ]);
+      }
+    }
+
+    state.strokeLog.push({
+      type: 'stroke',
+      layerId: s.layerId,
+      tool: s.cfg.tool,
+      color: s.cfg.color,
+      size: s.cfg.size,
+      opacity: s.cfg.opacity,
+      angle: s.cfg.angle,
+      spacing: s.cfg.spacing,
+      nibAspect: s.cfg.nibAspect,
+      nibAngle: s.cfg.nibAngle,
+      pts: logPts,
+    });
+
+    pushUndoEntry({
+      layerId: s.layerId,
+      before: beforePatch,
+      after: afterPatch,
+      logAdded: true,
+    });
+
+    scheduleAutoSave();
+  }
+
+  function cancelDrawingStroke() {
+    if (!stroke) return;
+    clearTimeout(snapTimer);
+    snapTimer = null;
+    if (stroke.cfg.tool === 'eraser' && stroke.eraserFullBefore) {
+      layerCtxs[stroke.layerId].putImageData(stroke.eraserFullBefore, 0, 0);
+    } else {
+      resetPreviewCanvas();
+    }
+    stroke = null;
+  }
+
+  // ===== STAGE POINTER EVENTS (Unified S-Pen / Touch / Mouse) =====
+  dom.stage.addEventListener('pointerdown', (e) => {
+    // Ignore if clicking directly on an unlocked guide handle
+    if (!state.locked && e.target.closest('.guide-handle')) return;
+    if (e.button === 2) return; // Right click ignore
+
+    // Close open drawer smoothly when starting to draw or interact with stage
+    if (state.openDrawerPane && (e.target === dom.stage || dom.artboard.contains(e.target))) {
+      closeDrawer();
+    }
+
+    // Track touch pointers for 2-finger Undo / 3-finger Redo / Pinch Zoom
+    if (e.pointerType === 'touch') {
+      activeTouches.set(e.pointerId, {
+        x: e.clientX, y: e.clientY,
+        startX: e.clientX, startY: e.clientY,
+        startT: performance.now(),
+      });
+      if (activeTouches.size === 1) {
+        multiTouchPeakCount = 1;
+        multiTouchMoved = false;
+        multiTouchStartTime = performance.now();
+      } else {
+        multiTouchPeakCount = Math.max(multiTouchPeakCount, activeTouches.size);
+        // If a single-finger stroke had just begun, cancel it immediately when 2nd finger lands!
+        if (stroke) cancelDrawingStroke();
+        bgDrag = null;
+        viewDrag = null;
+
+        if (activeTouches.size === 2) {
+          const pts = Array.from(activeTouches.values());
+          pinchState = {
+            dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
+            midX: (pts[0].x + pts[1].x) / 2,
+            midY: (pts[0].y + pts[1].y) / 2,
+            angle: Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x),
+            mode: state.locked ? 'view' : 'photo',
+            origView: { ...state.view },
+            origPhoto: { ...state.photoTransform },
+          };
+        }
+        return;
+      }
+    }
+
+    // Mode 1: Explicit Whole-View Hand Mode
+    if (state.viewHandMode) {
+      viewDrag = {
+        pointerId: e.pointerId,
+        startX: e.clientX, startY: e.clientY,
+        origX: state.view.x, origY: state.view.y,
+      };
+      dom.stage.setPointerCapture(e.pointerId);
+      return;
+    }
+
+    // Mode 2: Background Edit Mode (Unlocked) -> Drag Photo
+    if (!state.locked) {
+      if (state.photoImg) {
+        bgDrag = {
+          pointerId: e.pointerId,
+          startPt: clientToCanvas(e.clientX, e.clientY),
+          origX: state.photoTransform.x,
+          origY: state.photoTransform.y,
+        };
+        dom.stage.setPointerCapture(e.pointerId);
+      }
+      return;
+    }
+
+    // Mode 3: Sketch Mode (Locked)
+    // Palm Rejection: if S-Pen Only is active, touch never draws!
+    if (e.pointerType === 'touch' && state.palmRejection) {
+      return;
+    }
+
+    beginDrawingStroke(e);
+  });
+
+  dom.stage.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' && activeTouches.has(e.pointerId)) {
+      const t = activeTouches.get(e.pointerId);
+      t.x = e.clientX;
+      t.y = e.clientY;
+      if (Math.hypot(t.x - t.startX, t.y - t.startY) > 12) {
+        multiTouchMoved = true;
+      }
+
+      if (activeTouches.size === 2 && pinchState) {
+        const pts = Array.from(activeTouches.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const midX = (pts[0].x + pts[1].x) / 2;
+        const midY = (pts[0].y + pts[1].y) / 2;
+        const ratio = dist / Math.max(10, pinchState.dist);
+
+        if (pinchState.mode === 'photo' && state.photoImg) {
+          const S = state.fitScale * state.view.scale;
+          state.photoTransform.scale = clamp(pinchState.origPhoto.scale * ratio, 0.15, 6);
+          state.photoTransform.x = pinchState.origPhoto.x + (midX - pinchState.midX) / S;
+          state.photoTransform.y = pinchState.origPhoto.y + (midY - pinchState.midY) / S;
+          renderPhotoLayer();
+        } else if (pinchState.mode === 'view') {
+          const curAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+          let deltaDeg = ((curAngle - pinchState.angle) * 180) / Math.PI;
+          if (deltaDeg > 180) deltaDeg -= 360;
+          if (deltaDeg < -180) deltaDeg += 360;
+          if (Math.abs(deltaDeg) > 7) {
+            pinchState.rotUnlocked = true;
+          }
+          state.view.scale = clamp(pinchState.origView.scale * ratio, 0.35, 6);
+          state.view.x = pinchState.origView.x + (midX - pinchState.midX);
+          state.view.y = pinchState.origView.y + (midY - pinchState.midY);
+          if (pinchState.rotUnlocked) {
+            state.view.rotation = ((pinchState.origView.rotation + deltaDeg + 180) % 360 + 360) % 360 - 180;
+          }
+          applyViewTransform();
+        }
+        return;
+      }
+    }
+
+    if (viewDrag && viewDrag.pointerId === e.pointerId) {
+      state.view.x = viewDrag.origX + (e.clientX - viewDrag.startX);
+      state.view.y = viewDrag.origY + (e.clientY - viewDrag.startY);
+      applyViewTransform();
+      return;
+    }
+
+    if (bgDrag && bgDrag.pointerId === e.pointerId) {
+      const curPt = clientToCanvas(e.clientX, e.clientY);
+      state.photoTransform.x = bgDrag.origX + (curPt.x - bgDrag.startPt.x);
+      state.photoTransform.y = bgDrag.origY + (curPt.y - bgDrag.startPt.y);
+      renderPhotoLayer();
+      return;
+    }
+
+    if (stroke && stroke.pointerId === e.pointerId) {
+      continueDrawingStroke(e);
+    }
+  });
+
+  function handleStagePointerUp(e) {
+    if (e.pointerType === 'touch' && activeTouches.has(e.pointerId)) {
+      activeTouches.delete(e.pointerId);
+      if (activeTouches.size === 0) {
+        const elapsed = performance.now() - multiTouchStartTime;
+        if (!multiTouchMoved && elapsed < 290) {
+          if (multiTouchPeakCount === 2) {
+            performUndo();
+          } else if (multiTouchPeakCount >= 3) {
+            performRedo();
+          }
+        }
+        if (pinchState && pinchState.mode === 'photo') {
+          scheduleAutoSave();
+        }
+        pinchState = null;
+        multiTouchPeakCount = 0;
+      }
+    }
+
+    if (viewDrag && viewDrag.pointerId === e.pointerId) {
+      viewDrag = null;
+    }
+    if (bgDrag && bgDrag.pointerId === e.pointerId) {
+      bgDrag = null;
+      scheduleAutoSave();
+    }
+    if (stroke && stroke.pointerId === e.pointerId) {
+      finishDrawingStroke(e);
+    }
+  }
+
+  dom.stage.addEventListener('pointerup', handleStagePointerUp);
+  dom.stage.addEventListener('pointercancel', (e) => {
+    activeTouches.delete(e.pointerId);
+    if (stroke && stroke.pointerId === e.pointerId) cancelDrawingStroke();
+    bgDrag = null;
+    viewDrag = null;
+    pinchState = null;
+  });
+
+  // Mouse wheel zoom (Desktop PC support)
+  dom.stage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.1 : 0.91;
+    if (!state.locked && state.photoImg && !state.viewHandMode) {
+      state.photoTransform.scale = clamp(state.photoTransform.scale * factor, 0.15, 6);
+      renderPhotoLayer();
+      scheduleAutoSave();
+    } else {
+      state.view.scale = clamp(state.view.scale * factor, 0.35, 6);
+      applyViewTransform();
+    }
+  }, { passive: false });
+
+  // Prevent context menu on long press with S-Pen
+  dom.stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // Split Compare Divider Dragging
+  let splitDragging = false;
+  dom.splitDivider.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    splitDragging = true;
+    dom.splitDivider.setPointerCapture(e.pointerId);
+  });
+  dom.splitDivider.addEventListener('pointermove', (e) => {
+    if (!splitDragging) return;
+    state.splitRatio = clamp(e.clientX / window.innerWidth, 0.04, 0.96);
+    updateSplitClip();
+  });
+  dom.splitDivider.addEventListener('pointerup', () => { splitDragging = false; });
+  dom.splitDivider.addEventListener('pointercancel', () => { splitDragging = false; });
+
+  /* =========================================================================
+     11. IMAGE EXPORT ENGINE (PNG / JPG / WEBP + LAYER SELECTION)
+     ========================================================================= */
+  let exportFormat = 'image/png';
+
+  function composeExportCanvas(targetCanvas, opts) {
+    const W = state.canvasW, H = state.canvasH;
+    targetCanvas.width = W;
+    targetCanvas.height = H;
+    const ctx = targetCanvas.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+
+    // JPEG does not support alpha; fill white if paper is unchecked
+    if (opts.format === 'image/jpeg' && !opts.paper) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (opts.paper) {
+      renderPaperLayer(ctx, W, H);
+    }
+    if (opts.photo && state.photoImg) {
+      const src = state.filteredPhotoCanvas || state.photoImg;
+      drawPhotoToContext(ctx, src, W, H, state.photoFilters.opacity);
+    }
+    if (opts.guide) {
+      drawGuidesToContext(ctx, W, H);
+    }
+    for (const lid of LAYER_ORDER) {
+      if (opts[lid]) {
+        ctx.save();
+        ctx.globalAlpha = state.layersMeta[lid].opacity;
+        ctx.drawImage(layerCanvases[lid], 0, 0);
+        ctx.restore();
+      }
+    }
+  }
+
+  function getExportOptions() {
+    return {
+      format: exportFormat,
+      quality: Number($('#sl-exp-quality').value) / 100,
+      paper: $('#exp-inc-paper').checked,
+      photo: $('#exp-inc-photo').checked,
+      guide: $('#exp-inc-guide').checked,
+      sketch: $('#exp-inc-sketch').checked,
+      ink: $('#exp-inc-ink').checked,
+      tone: $('#exp-inc-tone').checked,
+    };
+  }
+
+  function refreshExportPreview() {
+    const previewC = $('#export-preview-canvas');
+    composeExportCanvas(previewC, getExportOptions());
+  }
+
+  async function downloadExportImage() {
+    const opts = getExportOptions();
+    const outCanvas = document.createElement('canvas');
+    composeExportCanvas(outCanvas, opts);
+    const blob = await canvasToBlob(outCanvas, opts.format, opts.quality);
+    if (!blob) {
+      showToast('이미지 생성에 실패했습니다');
+      return;
+    }
+    const ext = opts.format === 'image/jpeg' ? 'jpg' : opts.format === 'image/webp' ? 'webp' : 'png';
+    const safeName = (state.projectName || 'urban_sketch').replace(/[\\/:*?"<>|]/g, '_');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${safeName}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast(`${safeName}.${ext} 다운로드 완료!`);
+    closeModal('modal-export');
+  }
+
+  /* =========================================================================
+     12. TIMELAPSE REPLAY & WEBM VIDEO RECORDER
+     ========================================================================= */
+  const tl = {
+    playing: false,
+    speed: 1,
+    index: 0,
+    rafId: null,
+    lastTick: 0,
+    accum: 0,
+    recording: false,
+    recorder: null,
+    chunks: [],
+    offLayers: null,
+  };
+
+  function initTimelapseCanvases() {
+    const c = $('#tl-canvas');
+    const scale = Math.min(1, 960 / Math.max(state.canvasW, state.canvasH));
+    c.width = Math.round(state.canvasW * scale);
+    c.height = Math.round(state.canvasH * scale);
+    tl.scale = scale;
+
+    tl.offLayers = {};
+    for (const lid of LAYER_ORDER) {
+      const lc = document.createElement('canvas');
+      lc.width = state.canvasW;
+      lc.height = state.canvasH;
+      tl.offLayers[lid] = lc;
+    }
+    tl.index = 0;
+    tl.playing = false;
+    updateTimelapseProgressUI();
+    compositeTimelapseFrame();
+  }
+
+  function applyTimelapseEvent(ev) {
+    if (!ev || !tl.offLayers) return;
+    const lc = tl.offLayers[ev.layerId];
+    if (!lc) return;
+    const lctx = lc.getContext('2d');
+    if (ev.type === 'clear') {
+      lctx.clearRect(0, 0, state.canvasW, state.canvasH);
+    } else if (ev.type === 'stroke') {
+      renderFullStroke(lctx, ev);
+    }
+  }
+
+  function compositeTimelapseFrame() {
+    const c = $('#tl-canvas');
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+
+    if ($('#tl-inc-paper').checked) {
+      ctx.save();
+      ctx.scale(tl.scale, tl.scale);
+      renderPaperLayer(ctx, state.canvasW, state.canvasH);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+    }
+
+    if ($('#tl-inc-photo').checked && state.photoImg) {
+      ctx.save();
+      ctx.scale(tl.scale, tl.scale);
+      const src = state.filteredPhotoCanvas || state.photoImg;
+      drawPhotoToContext(ctx, src, state.canvasW, state.canvasH, Math.min(0.45, state.photoFilters.opacity));
+      ctx.restore();
+    }
+
+    for (const lid of LAYER_ORDER) {
+      if (state.layersMeta[lid].visible) {
+        ctx.save();
+        ctx.globalAlpha = state.layersMeta[lid].opacity;
+        ctx.drawImage(tl.offLayers[lid], 0, 0, c.width, c.height);
+        ctx.restore();
+      }
+    }
+  }
+
+  function seekTimelapse(targetIdx) {
+    const total = state.strokeLog.length;
+    targetIdx = clamp(Math.round(targetIdx), 0, total);
+    for (const lid of LAYER_ORDER) {
+      tl.offLayers[lid].getContext('2d').clearRect(0, 0, state.canvasW, state.canvasH);
+    }
+    for (let i = 0; i < targetIdx; i++) {
+      applyTimelapseEvent(state.strokeLog[i]);
+    }
+    tl.index = targetIdx;
+    compositeTimelapseFrame();
+    updateTimelapseProgressUI();
+  }
+
+  function updateTimelapseProgressUI() {
+    const total = state.strokeLog.length;
+    $('#sl-tl-progress').max = Math.max(1, total);
+    $('#sl-tl-progress').value = tl.index;
+    $('#out-tl-progress').textContent = `${tl.index} / ${total}`;
+    $('#btn-tl-play').textContent = tl.playing ? '일시정지' : '재생';
+  }
+
+  function stepTimelapse(now) {
+    if (!tl.playing) return;
+    const total = state.strokeLog.length;
+    if (tl.index >= total) {
+      tl.playing = false;
+      updateTimelapseProgressUI();
+      if (tl.recording && tl.recorder && tl.recorder.state === 'recording') {
+        setTimeout(() => {
+          if (tl.recorder && tl.recorder.state === 'recording') tl.recorder.stop();
+        }, 500);
+      }
+      return;
+    }
+
+    const dt = now - tl.lastTick;
+    tl.lastTick = now;
+    // Target ~12 strokes/sec at 1x, 24 at 2x, 48 at 4x (scaled nicely for long drawings)
+    const baseRate = Math.max(6, Math.min(25, total / 8));
+    tl.accum += (dt / 1000) * baseRate * tl.speed;
+    let drew = false;
+    while (tl.accum >= 1 && tl.index < total) {
+      applyTimelapseEvent(state.strokeLog[tl.index]);
+      tl.index++;
+      tl.accum -= 1;
+      drew = true;
+    }
+    if (drew) {
+      compositeTimelapseFrame();
+      updateTimelapseProgressUI();
+    }
+    tl.rafId = requestAnimationFrame(stepTimelapse);
+  }
+
+  function startTimelapsePlay() {
+    if (state.strokeLog.length === 0) {
+      showToast('기록된 드로잉 획이 아직 없습니다');
+      return;
+    }
+    if (tl.index >= state.strokeLog.length) {
+      seekTimelapse(0);
+    }
+    tl.playing = true;
+    tl.lastTick = performance.now();
+    tl.accum = 0;
+    updateTimelapseProgressUI();
+    tl.rafId = requestAnimationFrame(stepTimelapse);
+  }
+
+  function stopTimelapsePlay() {
+    tl.playing = false;
+    cancelAnimationFrame(tl.rafId);
+    updateTimelapseProgressUI();
+  }
+
+  function startWebMRecording() {
+    const c = $('#tl-canvas');
+    if (state.strokeLog.length === 0) {
+      showToast('저장할 드로잉 과정이 없습니다');
+      return;
+    }
+    if (!c.captureStream || typeof MediaRecorder === 'undefined') {
+      $('#tl-webm-note').textContent = '⚠ 현재 브라우저에서는 WebM 영상 녹화(MediaRecorder)를 지원하지 않습니다. Chrome 또는 Samsung Internet 최신 버전을 이용해주세요.';
+      showToast('WebM 녹화 미지원 브라우저입니다');
+      return;
+    }
+
+    const mimeCandidates = [
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm',
+    ];
+    const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+    if (!mimeType) {
+      $('#tl-webm-note').textContent = '⚠ 이 브라우저에서 지원하는 WebM 코덱이 없습니다.';
+      return;
+    }
+
+    stopTimelapsePlay();
+    seekTimelapse(0);
+    tl.chunks = [];
+    const stream = c.captureStream(30);
+    tl.recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3200000 });
+    tl.recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) tl.chunks.push(e.data);
+    };
+    tl.recorder.onstop = () => {
+      tl.recording = false;
+      $('#btn-tl-webm').disabled = false;
+      $('#btn-tl-webm').textContent = 'WebM 영상 저장';
+      const blob = new Blob(tl.chunks, { type: mimeType });
+      const safeName = (state.projectName || 'urban_sketch').replace(/[\\/:*?"<>|]/g, '_');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${safeName}_timelapse.webm`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast('타임랩스 WebM 영상이 저장되었습니다!');
+    };
+
+    tl.recording = true;
+    $('#btn-tl-webm').disabled = true;
+    $('#btn-tl-webm').textContent = '녹화 중...';
+    tl.recorder.start(150);
+    startTimelapsePlay();
+  }
+
+  /* =========================================================================
+     13. UI SYNCHRONIZATION & INTERACTION BINDINGS
+     ========================================================================= */
+  function setLockMode(locked, silent = false) {
+    state.locked = locked;
+    if (!locked) state.viewHandMode = false;
+    const btn = $('#btn-lock-mode');
+    btn.classList.toggle('locked', locked);
+    btn.classList.toggle('unlocked', !locked);
+    $('#lock-mode-label').textContent = locked ? '배경 잠금 · 스케치' : '배경 편집 중';
+    $('#lock-icon-svg').innerHTML = locked
+      ? '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'
+      : '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>';
+
+    dom.stage.classList.toggle('mode-edit', !locked);
+    dom.stage.classList.toggle('mode-view', state.viewHandMode);
+    $('#btn-view-hand').classList.toggle('active', state.viewHandMode);
+    renderGuides();
+    if (!silent) {
+      showToast(locked ? '배경·가이드 고정됨 — 스케치 모드' : '배경 편집 모드 — 사진·소실점 이동 가능');
+    }
+  }
+
+  function openDrawer(paneId, title) {
+    if (state.openDrawerPane === paneId) {
+      closeDrawer();
+      return;
+    }
+    state.openDrawerPane = paneId;
+    dom.drawerTitle.textContent = title;
+    $$('.drawer-pane').forEach((p) => p.classList.toggle('active', p.id === paneId));
+    $$('.dock-tab').forEach((t) => t.classList.toggle('active', t.dataset.pane === paneId));
+    dom.drawer.classList.add('open');
+  }
+
+  function closeDrawer() {
+    state.openDrawerPane = null;
+    dom.drawer.classList.remove('open');
+    $$('.dock-tab').forEach((t) => t.classList.remove('active'));
+  }
+
+  function openModal(id) {
+    closeDrawer();
+    $('#' + id).classList.add('open');
+  }
+
+  function closeModal(id) {
+    $('#' + id).classList.remove('open');
+    if (id === 'modal-timelapse') {
+      stopTimelapsePlay();
+    }
+  }
+
+  // ----- Layers UI -----
+  function applyLayerStyles() {
+    for (const lid of LAYER_ORDER) {
+      const meta = state.layersMeta[lid];
+      const c = layerCanvases[lid];
+      c.style.display = meta.visible ? 'block' : 'none';
+      c.style.opacity = String(meta.opacity);
+    }
+    $('#quick-layer-pill').textContent = LAYER_SHORT[state.activeLayer];
+  }
+
+  function renderLayerCards() {
+    const list = $('#layer-cards-list');
+    list.innerHTML = '';
+    // Display top-to-bottom visually (Layer 3 -> Layer 2 -> Layer 1)
+    const rev = [...LAYER_ORDER].reverse();
+    for (const lid of rev) {
+      const meta = state.layersMeta[lid];
+      const card = document.createElement('div');
+      card.className = 'layer-card' + (state.activeLayer === lid ? ' active' : '');
+      card.innerHTML = `
+        <div class="row-between">
+          <div class="row" style="gap:7px">
+            <button type="button" class="btn sm layer-eye ${meta.visible ? 'active' : ''}" data-lid="${lid}" title="표시/숨김">
+              ${meta.visible ? '👁 표시' : '🚫 숨김'}
+            </button>
+            <strong>${LAYER_LABELS[lid]}</strong>
+          </div>
+          <button type="button" class="btn sm danger layer-clear" data-lid="${lid}">지우기</button>
+        </div>
+        <div class="slider-row" style="grid-template-columns:54px 1fr 38px">
+          <label>투명도</label>
+          <input type="range" class="layer-op" data-lid="${lid}" min="0" max="100" value="${Math.round(meta.opacity * 100)}" />
+          <output>${Math.round(meta.opacity * 100)}%</output>
+        </div>
+      `;
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('button') || e.target.tagName === 'INPUT') return;
+        state.activeLayer = lid;
+        applyLayerStyles();
+        renderLayerCards();
+      });
+      list.appendChild(card);
+    }
+
+    $$('.layer-eye').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const lid = btn.dataset.lid;
+        state.layersMeta[lid].visible = !state.layersMeta[lid].visible;
+        applyLayerStyles();
+        renderLayerCards();
+        scheduleAutoSave();
+      });
+    });
+
+    $$('.layer-op').forEach((inp) => {
+      inp.addEventListener('input', (e) => {
+        e.stopPropagation();
+        const lid = inp.dataset.lid;
+        state.layersMeta[lid].opacity = Number(inp.value) / 100;
+        inp.nextElementSibling.textContent = inp.value + '%';
+        applyLayerStyles();
+      });
+      inp.addEventListener('change', () => scheduleAutoSave());
+    });
+
+    $$('.layer-clear').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const lid = btn.dataset.lid;
+        if (confirm(`${LAYER_LABELS[lid]}의 내용을 모두 지우시겠습니까?`)) {
+          clearLayerWithUndo(lid);
+        }
+      });
+    });
+  }
+
+  // ----- Pen & Custom Slots UI -----
+  function selectTool(toolName) {
+    state.activeTool = toolName;
+    state.viewHandMode = false;
+    dom.stage.classList.remove('mode-view');
+    $('#btn-view-hand').classList.remove('active');
+    $$('.tool-btn').forEach((b) => b.classList.toggle('active', b.dataset.tool === toolName));
+    syncPenUI();
+  }
+
+  function syncPenUI() {
+    const cfg = state.toolConfigs[state.activeTool];
+    $('#quick-size').value = cfg.size;
+    $('#quick-size-val').textContent = (cfg.size < 10 ? cfg.size.toFixed(1) : Math.round(cfg.size)) + 'px';
+    $('#quick-opacity').value = Math.round(cfg.opacity * 100);
+    $('#quick-opacity-val').textContent = Math.round(cfg.opacity * 100) + '%';
+    $('#btn-color-open').style.background = state.activeTool === 'gel' ? '#ffffff' : cfg.color;
+    $('#input-pen-color').value = cfg.color;
+    $('#pen-detail-name').textContent = cfg.label;
+
+    $$('#pen-palette .swatch').forEach((sw) => {
+      sw.classList.toggle('active', sw.dataset.color.toLowerCase() === cfg.color.toLowerCase());
+    });
+
+    // Sub-presets
+    const subWrap = $('#pen-subpresets');
+    subWrap.innerHTML = '';
+    if (cfg.subs) {
+      for (const s of cfg.subs) {
+        const b = document.createElement('button');
+        b.className = 'btn sm' + (cfg.sub === s.id ? ' active' : '');
+        b.textContent = s.label;
+        b.addEventListener('click', () => {
+          cfg.sub = s.id;
+          if (s.size != null) cfg.size = s.size;
+          if (s.opacity != null) cfg.opacity = s.opacity;
+          if (s.color != null) cfg.color = s.color;
+          if (s.angle != null) cfg.angle = s.angle;
+          if (s.spacing != null) cfg.spacing = s.spacing;
+          if (s.nibAspect != null) cfg.nibAspect = s.nibAspect;
+          if (s.nibAngle != null) cfg.nibAngle = s.nibAngle;
+          syncPenUI();
+        });
+        subWrap.appendChild(b);
+      }
+    }
+
+    // Hatching controls
+    const isHatch = state.activeTool === 'hatch';
+    $('#hatch-controls').style.display = isHatch ? 'flex' : 'none';
+    if (isHatch) {
+      $('#sl-hatch-angle').value = cfg.angle;
+      $('#out-hatch-angle').textContent = cfg.angle + '°';
+      $('#sl-hatch-spacing').value = cfg.spacing;
+      $('#out-hatch-spacing').textContent = cfg.spacing + 'px';
+    }
+  }
+
+  function renderCustomSlotsUI() {
+    const grid = $('#custom-slots-grid');
+    grid.innerHTML = '';
+    state.customSlots.forEach((slot, idx) => {
+      const card = document.createElement('div');
+      card.className = 'custom-slot-card' + (slot ? ' filled' : '');
+      if (slot) {
+        card.innerHTML = `
+          <div class="row-between">
+            <span style="font-size:11px;font-weight:700">슬롯 ${idx + 1}</span>
+            <span style="width:14px;height:14px;border-radius:50%;background:${slot.color};border:1px solid var(--border-strong)"></span>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted)">${TOOL_DEFAULTS[slot.tool]?.label.split(' ')[0] || slot.tool} · ${Math.round(slot.size)}px · ${Math.round(slot.opacity * 100)}%</div>
+          <div class="row" style="gap:4px">
+            <button type="button" class="btn sm primary slot-load" data-idx="${idx}" style="flex:1">적용</button>
+            <button type="button" class="btn sm slot-save" data-idx="${idx}" title="현재 펜 덮어쓰기">덮기</button>
+          </div>
+        `;
+      } else {
+        card.innerHTML = `
+          <div style="font-size:11px;font-weight:700">커스텀 슬롯 ${idx + 1}</div>
+          <div style="font-size:10px;color:var(--text-muted)">비어 있음</div>
+          <button type="button" class="btn sm slot-save" data-idx="${idx}">현재 펜 저장</button>
+        `;
+      }
+      grid.appendChild(card);
+    });
+
+    $$('.slot-load').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slot = state.customSlots[Number(btn.dataset.idx)];
+        if (!slot) return;
+        state.activeTool = slot.tool;
+        Object.assign(state.toolConfigs[slot.tool], {
+          color: slot.color,
+          size: slot.size,
+          opacity: slot.opacity,
+          angle: slot.angle,
+          spacing: slot.spacing,
+          nibAspect: slot.nibAspect,
+          nibAngle: slot.nibAngle,
+        });
+        selectTool(slot.tool);
+        showToast(`커스텀 슬롯 ${Number(btn.dataset.idx) + 1} 적용됨`);
+      });
+    });
+
+    $$('.slot-save').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const idx = Number(btn.dataset.idx);
+        const cfg = state.toolConfigs[state.activeTool];
+        state.customSlots[idx] = {
+          tool: state.activeTool,
+          color: cfg.color,
+          size: cfg.size,
+          opacity: cfg.opacity,
+          angle: cfg.angle,
+          spacing: cfg.spacing,
+          nibAspect: cfg.nibAspect,
+          nibAngle: cfg.nibAngle,
+        };
+        renderCustomSlotsUI();
+        await savePrefs();
+        showToast(`커스텀 슬롯 ${idx + 1}에 저장되었습니다`);
+      });
+    });
+    // Sync side-rail C1..C3 quick buttons
+    $$('.rail-cslot').forEach((btn) => {
+      const idx = Number(btn.dataset.cslot);
+      const slot = state.customSlots[idx];
+      btn.style.opacity = slot ? '1' : '0.45';
+      btn.style.borderColor = slot ? slot.color : 'transparent';
+    });
+  }
+
+  $$('.rail-cslot').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.cslot);
+      const slot = state.customSlots[idx];
+      if (!slot) {
+        openDrawer('pane-pen', '펜 상세 & 커스텀 슬롯');
+        showToast(`슬롯 ${idx + 1}이 비어 있습니다. "현재 펜 저장"을 눌러 등록하세요.`);
+        return;
+      }
+      state.activeTool = slot.tool;
+      Object.assign(state.toolConfigs[slot.tool], {
+        color: slot.color,
+        size: slot.size,
+        opacity: slot.opacity,
+        angle: slot.angle,
+        spacing: slot.spacing,
+        nibAspect: slot.nibAspect,
+        nibAngle: slot.nibAngle,
+      });
+      selectTool(slot.tool);
+      showToast(`커스텀 슬롯 ${idx + 1} 적용됨`);
+    });
+  });
+  function syncPhotoUI() {
+    const f = state.photoFilters;
+    $('#btn-photo-vis').classList.toggle('active', f.visible);
+    $('#btn-photo-vis').textContent = f.visible ? '사진 표시' : '사진 숨김';
+    $('#sl-photo-opacity').value = Math.round(f.opacity * 100);
+    $('#out-photo-opacity').textContent = Math.round(f.opacity * 100) + '%';
+    $('#sl-photo-bright').value = f.brightness;
+    $('#out-photo-bright').textContent = f.brightness + '%';
+    $('#sl-photo-contrast').value = f.contrast;
+    $('#out-photo-contrast').textContent = f.contrast + '%';
+    $('#btn-flt-gray').classList.toggle('active', f.grayscale);
+    $('#btn-flt-edge').classList.toggle('active', f.edge);
+    $$('#seg-posterize .seg-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.val) === f.posterize));
+  }
+
+  function syncGuideUI() {
+    const g = state.guides;
+    $('#btn-guide-vis').classList.toggle('active', g.visible);
+    $('#btn-guide-vis').textContent = g.visible ? '표시' : '숨김';
+    $$('.guide-toggle').forEach((b) => b.classList.toggle('active', !!g[b.dataset.guide]));
+    $$('#guide-colors .swatch').forEach((s) => s.classList.toggle('active', s.dataset.color.toLowerCase() === g.color.toLowerCase()));
+    $('#sl-guide-width').value = g.width;
+    $('#out-guide-width').textContent = g.width + 'px';
+    $('#sl-guide-opacity').value = Math.round(g.opacity * 100);
+    $('#out-guide-opacity').textContent = Math.round(g.opacity * 100) + '%';
+
+    const showPersp = g.persp1 || g.persp2;
+    $('#guide-persp-controls').style.display = showPersp ? 'flex' : 'none';
+    $('#row-vp2-x').style.display = g.persp2 ? 'grid' : 'none';
+    $('#sl-horizon-y').value = Math.round(g.horizonY * 100);
+    $('#out-horizon-y').textContent = Math.round(g.horizonY * 100) + '%';
+    $('#sl-vp1-x').value = Math.round(g.vp1X * 100);
+    $('#out-vp1-x').textContent = Math.round(g.vp1X * 100) + '%';
+    $('#sl-vp2-x').value = Math.round(g.vp2X * 100);
+    $('#out-vp2-x').textContent = Math.round(g.vp2X * 100) + '%';
+    $('#sl-vp-rays').value = g.vpRays;
+    $('#out-vp-rays').textContent = g.vpRays + '개';
+
+    $('#guide-grid-controls').style.display = g.grid ? 'flex' : 'none';
+    $('#sl-grid-div').value = g.gridDiv;
+    $('#out-grid-div').textContent = g.gridDiv + '칸';
+
+    $('#guide-ellipse-controls').style.display = g.ellipse ? 'flex' : 'none';
+    $('#sl-ell-rot').value = g.ellRot;
+    $('#out-ell-rot').textContent = g.ellRot + '°';
+    const ratio = clamp(Math.round((g.ellRy * state.canvasH) / Math.max(1, g.ellRx * state.canvasW) * 100), 10, 100);
+    $('#sl-ell-ratio').value = ratio;
+    $('#out-ell-ratio').textContent = ratio + '%';
+  }
+
+  function syncThemeIcon() {
+    $('#theme-icon-svg').innerHTML = state.theme === 'dark'
+      ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+      : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  }
+
+  function syncAllUI() {
+    $('#top-project-name').textContent = state.projectName;
+    document.documentElement.setAttribute('data-theme', state.theme);
+    syncThemeIcon();
+    document.documentElement.setAttribute('data-hand', state.handedness);
+    $('#btn-spen-only').classList.toggle('active', state.palmRejection);
+    $('#btn-snap-line').classList.toggle('active', state.snapLine);
+    $$('#paper-grid .paper-card').forEach((c) => c.classList.toggle('active', c.dataset.paper === state.paperType));
+    $$('#seg-res .seg-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.res) === state.resolution));
+    setLockMode(state.locked, true);
+    applyLayerStyles();
+    renderLayerCards();
+    syncPenUI();
+    renderCustomSlotsUI();
+    syncPhotoUI();
+    syncGuideUI();
+    updateUndoRedoButtons();
+  }
+
+  // ----- Projects Manager Modal -----
+  async function refreshProjectListModal() {
+    const list = $('#project-list');
+    list.innerHTML = '<div style="color:var(--text-muted);font-size:12px">불러오는 중...</div>';
+    const all = await dbGetAll('projects');
+    all.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    list.innerHTML = '';
+
+    if (all.length === 0) {
+      list.innerHTML = '<div style="color:var(--text-muted);font-size:12px">저장된 프로젝트가 없습니다. 작업을 저장하면 여기에 표시됩니다.</div>';
+      return;
+    }
+
+    for (const p of all) {
+      const item = document.createElement('div');
+      item.className = 'project-item' + (p.id === state.projectId ? ' current' : '');
+      const dateStr = new Date(p.updatedAt || Date.now()).toLocaleString('ko-KR');
+      item.innerHTML = `
+        <img class="project-thumb" src="${p.thumbnail || ''}" alt="" />
+        <div class="project-meta">
+          <div class="project-name">${p.name || '어반 스케치'} ${p.id === state.projectId ? '(현재)' : ''}</div>
+          <div class="project-date">${dateStr} · ${p.canvasW}×${p.canvasH}</div>
+        </div>
+        <div class="row" style="gap:4px">
+          <button type="button" class="btn sm primary proj-load" data-id="${p.id}">열기</button>
+          <button type="button" class="btn sm proj-ren" data-id="${p.id}">이름</button>
+          <button type="button" class="btn sm danger proj-del" data-id="${p.id}">삭제</button>
+        </div>
+      `;
+      list.appendChild(item);
+    }
+
+    $$('.proj-load').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (state.dirty) await saveCurrentProject(true);
+        const rec = await dbGet('projects', btn.dataset.id);
+        if (rec) {
+          await loadProjectRecord(rec);
+          closeModal('modal-projects');
+          showToast(`"${rec.name}" 이어 그리기를 복원했습니다`);
+        }
+      });
+    });
+
+    $$('.proj-ren').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const rec = await dbGet('projects', btn.dataset.id);
+        if (!rec) return;
+        const nextName = prompt('새 프로젝트 이름을 입력하세요:', rec.name || '');
+        if (!nextName || !nextName.trim()) return;
+        rec.name = nextName.trim();
+        await dbPut('projects', rec);
+        if (rec.id === state.projectId) {
+          state.projectName = rec.name;
+          $('#top-project-name').textContent = rec.name;
+        }
+        refreshProjectListModal();
+      });
+    });
+
+    $$('.proj-del').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        if (!confirm('이 프로젝트를 영구 삭제하시겠습니까?')) return;
+        await dbDelete('projects', id);
+        if (id === state.projectId) {
+          state.projectId = 'proj_' + Date.now();
+        }
+        refreshProjectListModal();
+        showToast('프로젝트가 삭제되었습니다');
+      });
+    });
+  }
+
+  async function createNewBlankProject(name) {
+    if (state.dirty) await saveCurrentProject(true);
+    const asp = createInitialAspect();
+    const res = state.resolution;
+    const w = asp.w >= asp.h ? res : Math.round((res * asp.w) / asp.h);
+    const h = asp.w >= asp.h ? Math.round((res * asp.h) / asp.w) : res;
+
+    state.projectId = 'proj_' + Date.now();
+    state.projectName = name || `어반 스케치 ${new Date().getMonth() + 1}/${new Date().getDate()}`;
+    state.photoBlob = null;
+    state.photoImg = null;
+    state.filteredPhotoCanvas = null;
+    state.photoTransform = defaultPhotoTransform();
+    state.photoFilters = defaultPhotoFilters();
+    state.guides = defaultGuides();
+    state.layersMeta = {
+      sketch: { visible: true, opacity: 1 },
+      ink: { visible: true, opacity: 1 },
+      tone: { visible: true, opacity: 1 },
+    };
+    state.undoStack = [];
+    state.redoStack = [];
+    state.strokeLog = [];
+    state.undoneStrokeLogs = [];
+    toggleSplitCompare(false);
+    initCanvasDimensions(w, h, false);
+    for (const lid of LAYER_ORDER) layerCtxs[lid].clearRect(0, 0, w, h);
+    renderPaperLayer();
+    renderPhotoLayer();
+    renderGuides();
+    resetViewTransform();
+    syncAllUI();
+    await saveCurrentProject(true);
+    closeModal('modal-projects');
+    showToast(`새 스케치 "${state.projectName}" 생성됨`);
+  }
+
+  /* =========================================================================
+     14. EVENT LISTENERS WIRING
+     ========================================================================= */
+  // Top Bar
+  $('#btn-lock-mode').addEventListener('click', () => setLockMode(!state.locked));
+  $('#btn-quick-save').addEventListener('click', () => saveCurrentProject(false));
+  $('#btn-projects').addEventListener('click', () => { openModal('modal-projects'); refreshProjectListModal(); });
+  $('#btn-open-projects').addEventListener('click', () => { openModal('modal-projects'); refreshProjectListModal(); });
+  $('#btn-save-now').addEventListener('click', () => saveCurrentProject(false));
+
+  $('#btn-view-hand').addEventListener('click', () => {
+    state.viewHandMode = !state.viewHandMode;
+    $('#btn-view-hand').classList.toggle('active', state.viewHandMode);
+    dom.stage.classList.toggle('mode-view', state.viewHandMode);
+    if (state.viewHandMode) showToast('전체 뷰 이동 모드 (드래그로 화면 이동)');
+  });
+  $('#btn-view-rot-l').addEventListener('click', () => {
+    state.view.rotation = ((state.view.rotation - 15 + 180) % 360 + 360) % 360 - 180;
+    applyViewTransform();
+  });
+  $('#btn-view-rot-r').addEventListener('click', () => {
+    state.view.rotation = ((state.view.rotation + 15 + 180) % 360 + 360) % 360 - 180;
+    applyViewTransform();
+  });
+  $('#sl-view-rot').addEventListener('input', (e) => {
+    state.view.rotation = Number(e.target.value);
+    applyViewTransform();
+  });
+  $('#btn-view-flip').addEventListener('click', () => {
+    state.view.flipX = !state.view.flipX;
+    applyViewTransform();
+    showToast(state.view.flipX ? '전체 뷰 좌우 반전됨 (형태 왜곡 확인)' : '좌우 반전 해제');
+  });
+  $('#btn-reset-view-chip').addEventListener('click', resetViewTransform);
+  $('#btn-split-toggle').addEventListener('click', () => toggleSplitCompare());
+
+  $('#btn-hand-toggle').addEventListener('click', () => {
+    state.handedness = state.handedness === 'right' ? 'left' : 'right';
+    document.documentElement.setAttribute('data-hand', state.handedness);
+    savePrefs();
+    showToast(state.handedness === 'left' ? '왼손잡이 툴바 배치' : '오른손잡이 툴바 배치');
+  });
+
+  $('#btn-theme-toggle').addEventListener('click', () => {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    syncThemeIcon();
+    savePrefs();
+    showToast(state.theme === 'dark' ? '다크 테마 적용' : '라이트 테마 적용 (야외 고대비)');
+  });
+
+  $('#btn-zen').addEventListener('click', () => {
+    closeDrawer();
+    document.body.classList.add('ui-collapsed');
+  });
+  $('#btn-zen-restore').addEventListener('click', () => {
+    document.body.classList.remove('ui-collapsed');
+  });
+
+  // Side Tool Rail & Quick Sliders
+  $('#btn-undo').addEventListener('click', performUndo);
+  $('#btn-redo').addEventListener('click', performRedo);
+  $$('.tool-btn').forEach((btn) => {
+    btn.addEventListener('click', () => selectTool(btn.dataset.tool));
+  });
+  $('#btn-color-open').addEventListener('click', () => openDrawer('pane-pen', '펜 상세 & 커스텀 슬롯'));
+
+  $('#btn-spen-only').addEventListener('click', () => {
+    state.palmRejection = !state.palmRejection;
+    $('#btn-spen-only').classList.toggle('active', state.palmRejection);
+    savePrefs();
+    showToast(state.palmRejection ? 'S펜 전용 그리기 ON (손바닥 터치 무시)' : '손가락 + S펜 모두 그리기 허용');
+  });
+
+  $('#btn-snap-line').addEventListener('click', () => {
+    state.snapLine = !state.snapLine;
+    $('#btn-snap-line').classList.toggle('active', state.snapLine);
+    savePrefs();
+    showToast(state.snapLine ? '자동 직선 보정 ON (끝점 0.4초 유지)' : '자동 직선 보정 OFF');
+  });
+
+  $('#quick-layer-pill').addEventListener('click', () => {
+    const idx = LAYER_ORDER.indexOf(state.activeLayer);
+    state.activeLayer = LAYER_ORDER[(idx + 1) % LAYER_ORDER.length];
+    applyLayerStyles();
+    renderLayerCards();
+    showToast(`활성 레이어: ${LAYER_LABELS[state.activeLayer]}`, 1200);
+  });
+
+  $('#quick-size').addEventListener('input', (e) => {
+    const cfg = state.toolConfigs[state.activeTool];
+    cfg.size = Number(e.target.value);
+    $('#quick-size-val').textContent = (cfg.size < 10 ? cfg.size.toFixed(1) : Math.round(cfg.size)) + 'px';
+  });
+
+  $('#quick-opacity').addEventListener('input', (e) => {
+    const cfg = state.toolConfigs[state.activeTool];
+    cfg.opacity = Number(e.target.value) / 100;
+    $('#quick-opacity-val').textContent = e.target.value + '%';
+  });
+
+  // Bottom Dock & Drawer
+  $$('.dock-tab').forEach((tab) => {
+    tab.addEventListener('click', () => openDrawer(tab.dataset.pane, tab.dataset.title));
+  });
+  $('#btn-drawer-close').addEventListener('click', closeDrawer);
+
+  // Photo Pane Controls
+  $('#btn-cam').addEventListener('click', () => $('#input-camera').click());
+  $('#btn-gal').addEventListener('click', () => $('#input-gallery').click());
+  $('#input-camera').addEventListener('change', (e) => { handlePhotoFile(e.target.files[0]); e.target.value = ''; });
+  $('#input-gallery').addEventListener('change', (e) => { handlePhotoFile(e.target.files[0]); e.target.value = ''; });
+
+  $('#btn-photo-vis').addEventListener('click', () => {
+    state.photoFilters.visible = !state.photoFilters.visible;
+    syncPhotoUI();
+    renderPhotoLayer();
+    scheduleAutoSave();
+  });
+  $('#btn-photo-rot90').addEventListener('click', () => {
+    if (!state.photoImg) return;
+    state.photoTransform.rotation = (state.photoTransform.rotation + 90) % 360;
+    renderPhotoLayer();
+    scheduleAutoSave();
+  });
+  $('#btn-photo-flip').addEventListener('click', () => {
+    if (!state.photoImg) return;
+    state.photoTransform.flipX = !state.photoTransform.flipX;
+    renderPhotoLayer();
+    scheduleAutoSave();
+  });
+  $('#btn-photo-reset').addEventListener('click', () => {
+    state.photoTransform = defaultPhotoTransform();
+    renderPhotoLayer();
+    scheduleAutoSave();
+    showToast('사진 위치·크기 초기화');
+  });
+  $('#btn-photo-clear').addEventListener('click', () => {
+    if (!state.photoImg) return;
+    if (!confirm('배경 사진을 제거하시겠습니까?')) return;
+    state.photoBlob = null;
+    state.photoImg = null;
+    state.filteredPhotoCanvas = null;
+    toggleSplitCompare(false);
+    renderPhotoLayer();
+    scheduleAutoSave();
+  });
+
+  $('#sl-photo-opacity').addEventListener('input', (e) => {
+    state.photoFilters.opacity = Number(e.target.value) / 100;
+    $('#out-photo-opacity').textContent = e.target.value + '%';
+    renderPhotoLayer();
+  });
+  $('#sl-photo-opacity').addEventListener('change', () => scheduleAutoSave());
+
+  let filterTimer = null;
+  function scheduleFilterRebuild() {
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(() => {
+      rebuildFilteredPhoto();
+      renderPhotoLayer();
+      scheduleAutoSave();
+    }, 45);
+  }
+
+  $('#sl-photo-bright').addEventListener('input', (e) => {
+    state.photoFilters.brightness = Number(e.target.value);
+    $('#out-photo-bright').textContent = e.target.value + '%';
+    scheduleFilterRebuild();
+  });
+  $('#sl-photo-contrast').addEventListener('input', (e) => {
+    state.photoFilters.contrast = Number(e.target.value);
+    $('#out-photo-contrast').textContent = e.target.value + '%';
+    scheduleFilterRebuild();
+  });
+  $('#btn-flt-gray').addEventListener('click', () => {
+    state.photoFilters.grayscale = !state.photoFilters.grayscale;
+    syncPhotoUI();
+    scheduleFilterRebuild();
+  });
+  $('#btn-flt-edge').addEventListener('click', () => {
+    state.photoFilters.edge = !state.photoFilters.edge;
+    syncPhotoUI();
+    scheduleFilterRebuild();
+  });
+  $$('#seg-posterize .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.photoFilters.posterize = Number(b.dataset.val);
+      syncPhotoUI();
+      scheduleFilterRebuild();
+    });
+  });
+
+  // Guide Pane Controls
+  $$('#seg-guide-cat .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      $$('#seg-guide-cat .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+      const isUrban = b.dataset.cat === 'urban';
+      $('#guide-cat-urban').style.display = isUrban ? 'flex' : 'none';
+      $('#guide-cat-object').style.display = isUrban ? 'none' : 'flex';
+    });
+  });
+
+  $('#btn-guide-vis').addEventListener('click', () => {
+    state.guides.visible = !state.guides.visible;
+    syncGuideUI();
+    renderGuides();
+    scheduleAutoSave();
+  });
+
+  $$('.guide-toggle').forEach((b) => {
+    b.addEventListener('click', () => {
+      const k = b.dataset.guide;
+      const next = !state.guides[k];
+      state.guides[k] = next;
+      // Make 1-point and 2-point perspective mutually exclusive for clarity
+      if (k === 'persp1' && next) {
+        state.guides.persp2 = false;
+        state.guides.vp1X = 0.50;
+      }
+      if (k === 'persp2' && next) {
+        state.guides.persp1 = false;
+        if (state.guides.vp1X > 0.35) state.guides.vp1X = -0.15;
+        if (state.guides.vp2X < 0.65) state.guides.vp2X = 1.15;
+      }
+      if (next && !state.guides.visible) state.guides.visible = true;
+      syncGuideUI();
+      renderGuides();
+      scheduleAutoSave();
+    });
+  });
+
+  $$('#guide-colors .swatch').forEach((s) => {
+    s.addEventListener('click', () => {
+      state.guides.color = s.dataset.color;
+      syncGuideUI();
+      renderGuides();
+      scheduleAutoSave();
+    });
+  });
+  $('#sl-guide-width').addEventListener('input', (e) => {
+    state.guides.width = Number(e.target.value);
+    $('#out-guide-width').textContent = e.target.value + 'px';
+    renderGuides();
+  });
+  $('#sl-guide-opacity').addEventListener('input', (e) => {
+    state.guides.opacity = Number(e.target.value) / 100;
+    $('#out-guide-opacity').textContent = e.target.value + '%';
+    renderGuides();
+  });
+  $('#sl-horizon-y').addEventListener('input', (e) => {
+    state.guides.horizonY = Number(e.target.value) / 100;
+    $('#out-horizon-y').textContent = e.target.value + '%';
+    renderGuides();
+  });
+  $('#sl-vp1-x').addEventListener('input', (e) => {
+    state.guides.vp1X = Number(e.target.value) / 100;
+    $('#out-vp1-x').textContent = e.target.value + '%';
+    renderGuides();
+  });
+  $('#sl-vp2-x').addEventListener('input', (e) => {
+    state.guides.vp2X = Number(e.target.value) / 100;
+    $('#out-vp2-x').textContent = e.target.value + '%';
+    renderGuides();
+  });
+  $('#sl-vp-rays').addEventListener('input', (e) => {
+    state.guides.vpRays = Number(e.target.value);
+    $('#out-vp-rays').textContent = e.target.value + '개';
+    renderGuides();
+  });
+  $('#sl-grid-div').addEventListener('input', (e) => {
+    state.guides.gridDiv = Number(e.target.value);
+    $('#out-grid-div').textContent = e.target.value + '칸';
+    renderGuides();
+  });
+  $('#sl-ell-rot').addEventListener('input', (e) => {
+    state.guides.ellRot = Number(e.target.value);
+    $('#out-ell-rot').textContent = e.target.value + '°';
+    renderGuides();
+  });
+  $('#sl-ell-ratio').addEventListener('input', (e) => {
+    const ratio = Number(e.target.value) / 100;
+    $('#out-ell-ratio').textContent = e.target.value + '%';
+    state.guides.ellRy = clamp((state.guides.ellRx * state.canvasW * ratio) / state.canvasH, 0.015, 0.48);
+    renderGuides();
+  });
+  ['sl-guide-width', 'sl-guide-opacity', 'sl-horizon-y', 'sl-vp1-x', 'sl-vp2-x', 'sl-vp-rays', 'sl-grid-div', 'sl-ell-rot', 'sl-ell-ratio']
+    .forEach((id) => $('#' + id).addEventListener('change', () => scheduleAutoSave()));
+
+  // Paper & Resolution Controls
+  $$('#paper-grid .paper-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      state.paperType = card.dataset.paper;
+      $$('#paper-grid .paper-card').forEach((c) => c.classList.toggle('active', c === card));
+      renderPaperLayer();
+      scheduleAutoSave();
+    });
+  });
+
+  $$('#seg-res .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetRes = Number(btn.dataset.res);
+      if (targetRes === state.resolution) return;
+      state.resolution = targetRes;
+      const ratio = state.canvasW / state.canvasH;
+      const newW = ratio >= 1 ? targetRes : Math.round(targetRes * ratio);
+      const newH = ratio >= 1 ? Math.round(targetRes / ratio) : targetRes;
+      state.undoStack = [];
+      state.redoStack = [];
+      initCanvasDimensions(newW, newH, true);
+      $$('#seg-res .seg-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.res) === targetRes));
+      updateUndoRedoButtons();
+      scheduleAutoSave();
+      showToast(`내부 캔버스 해상도: ${newW}×${newH}px`);
+    });
+  });
+
+  // Pen Palette & Hatching Controls
+  $$('#pen-palette .swatch').forEach((sw) => {
+    sw.addEventListener('click', () => {
+      state.toolConfigs[state.activeTool].color = sw.dataset.color;
+      syncPenUI();
+    });
+  });
+  $('#input-pen-color').addEventListener('input', (e) => {
+    state.toolConfigs[state.activeTool].color = e.target.value;
+    syncPenUI();
+  });
+  $('#sl-hatch-angle').addEventListener('input', (e) => {
+    state.toolConfigs.hatch.angle = Number(e.target.value);
+    $('#out-hatch-angle').textContent = e.target.value + '°';
+  });
+  $('#sl-hatch-spacing').addEventListener('input', (e) => {
+    state.toolConfigs.hatch.spacing = Number(e.target.value);
+    $('#out-hatch-spacing').textContent = e.target.value + 'px';
+  });
+
+  // Modals Closing
+  $$('.modal-close').forEach((btn) => {
+    btn.addEventListener('click', () => closeModal(btn.dataset.modal));
+  });
+  $$('.modal-backdrop').forEach((bd) => {
+    bd.addEventListener('click', (e) => {
+      if (e.target === bd) closeModal(bd.id);
+    });
+  });
+
+  // Create Project
+  $('#btn-create-project').addEventListener('click', () => {
+    const inp = $('#input-new-proj-name');
+    createNewBlankProject(inp.value.trim());
+    inp.value = '';
+  });
+
+  // Export Modal Wiring
+  $('#btn-open-export').addEventListener('click', () => {
+    openModal('modal-export');
+    refreshExportPreview();
+  });
+  $$('#seg-exp-fmt .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      exportFormat = b.dataset.fmt;
+      $$('#seg-exp-fmt .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+      $('#exp-quality-row').style.display = exportFormat === 'image/png' ? 'none' : 'grid';
+      refreshExportPreview();
+    });
+  });
+  $('#sl-exp-quality').addEventListener('input', (e) => {
+    $('#out-exp-quality').textContent = e.target.value + '%';
+  });
+  ['exp-inc-paper', 'exp-inc-photo', 'exp-inc-guide', 'exp-inc-sketch', 'exp-inc-ink', 'exp-inc-tone']
+    .forEach((id) => $('#' + id).addEventListener('change', refreshExportPreview));
+
+  $('#exp-preset-lineart').addEventListener('click', () => {
+    $('#exp-inc-paper').checked = false;
+    $('#exp-inc-photo').checked = false;
+    $('#exp-inc-guide').checked = false;
+    $('#exp-inc-sketch').checked = false;
+    $('#exp-inc-ink').checked = true;
+    $('#exp-inc-tone').checked = false;
+    exportFormat = 'image/png';
+    $$('#seg-exp-fmt .seg-btn').forEach((x) => x.classList.toggle('active', x.dataset.fmt === 'image/png'));
+    $('#exp-quality-row').style.display = 'none';
+    refreshExportPreview();
+  });
+  $('#exp-preset-sketch').addEventListener('click', () => {
+    $('#exp-inc-paper').checked = true;
+    $('#exp-inc-photo').checked = false;
+    $('#exp-inc-guide').checked = false;
+    $('#exp-inc-sketch').checked = true;
+    $('#exp-inc-ink').checked = true;
+    $('#exp-inc-tone').checked = true;
+    exportFormat = 'image/png';
+    $$('#seg-exp-fmt .seg-btn').forEach((x) => x.classList.toggle('active', x.dataset.fmt === 'image/png'));
+    $('#exp-quality-row').style.display = 'none';
+    refreshExportPreview();
+  });
+  $('#exp-preset-composite').addEventListener('click', () => {
+    $('#exp-inc-paper').checked = true;
+    $('#exp-inc-photo').checked = true;
+    $('#exp-inc-guide').checked = false;
+    $('#exp-inc-sketch').checked = true;
+    $('#exp-inc-ink').checked = true;
+    $('#exp-inc-tone').checked = true;
+    exportFormat = 'image/jpeg';
+    $$('#seg-exp-fmt .seg-btn').forEach((x) => x.classList.toggle('active', x.dataset.fmt === 'image/jpeg'));
+    $('#exp-quality-row').style.display = 'grid';
+    refreshExportPreview();
+  });
+  $('#btn-do-export').addEventListener('click', downloadExportImage);
+
+  // Timelapse Modal Wiring
+  $('#btn-open-timelapse').addEventListener('click', () => {
+    openModal('modal-timelapse');
+    $('#tl-webm-note').textContent = (typeof MediaRecorder !== 'undefined' && HTMLCanvasElement.prototype.captureStream)
+      ? 'WebM 녹화 지원됨 (현재 선택된 배속으로 과정을 녹화해 저장합니다)'
+      : '⚠ 이 브라우저에서는 WebM 녹화가 제한될 수 있습니다 (앱 내 과정 재생은 정상 지원)';
+    initTimelapseCanvases();
+  });
+  $('#btn-tl-play').addEventListener('click', () => {
+    if (tl.playing) stopTimelapsePlay();
+    else startTimelapsePlay();
+  });
+  $('#btn-tl-restart').addEventListener('click', () => {
+    stopTimelapsePlay();
+    seekTimelapse(0);
+    startTimelapsePlay();
+  });
+  $('#sl-tl-progress').addEventListener('input', (e) => {
+    stopTimelapsePlay();
+    seekTimelapse(Number(e.target.value));
+  });
+  $$('#seg-tl-speed .seg-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      tl.speed = Number(b.dataset.spd);
+      $$('#seg-tl-speed .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+    });
+  });
+  $('#tl-inc-paper').addEventListener('change', compositeTimelapseFrame);
+  $('#tl-inc-photo').addEventListener('change', compositeTimelapseFrame);
+  $('#btn-tl-webm').addEventListener('click', startWebMRecording);
+
+  // Desktop Keyboard Shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) performRedo();
+      else performUndo();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      performRedo();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      saveCurrentProject(false);
+    } else if (e.key === '[') {
+      const cfg = state.toolConfigs[state.activeTool];
+      cfg.size = clamp(cfg.size - 1.5, 1, 80);
+      syncPenUI();
+    } else if (e.key === ']') {
+      const cfg = state.toolConfigs[state.activeTool];
+      cfg.size = clamp(cfg.size + 1.5, 1, 80);
+      syncPenUI();
+    } else if (e.key.toLowerCase() === 'l') {
+      setLockMode(!state.locked);
+    } else if (e.key.toLowerCase() === 'e') {
+      selectTool('eraser');
+    } else if (e.key.toLowerCase() === 'b') {
+      selectTool('liner');
+    } else if (e.key.toLowerCase() === 'p') {
+      selectTool('pencil');
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    computeFitScale();
+    applyViewTransform();
+    renderGuides();
+  });
+
+  window.addEventListener('beforeunload', () => {
+    if (state.dirty) {
+      saveCurrentProject(true).catch(() => {});
+    }
+  });
+
+  /* =========================================================================
+     15. APP INITIALIZATION & STATE RESTORATION
+     ========================================================================= */
+  async function init() {
+    initCanvasDimensions(state.canvasW, state.canvasH, false);
+
+    try {
+      const prefs = await dbGet('settings', 'prefs');
+      if (prefs) {
+        if (prefs.handedness) state.handedness = prefs.handedness;
+        if (prefs.theme) state.theme = prefs.theme;
+        if (typeof prefs.palmRejection === 'boolean') state.palmRejection = prefs.palmRejection;
+        if (typeof prefs.snapLine === 'boolean') state.snapLine = prefs.snapLine;
+      }
+      const savedSlots = await dbGet('settings', 'customSlots');
+      if (savedSlots && Array.isArray(savedSlots.slots)) {
+        state.customSlots = savedSlots.slots;
+      }
+
+      if (prefs && prefs.lastProjectId) {
+        const lastProj = await dbGet('projects', prefs.lastProjectId);
+        if (lastProj) {
+          await loadProjectRecord(lastProj);
+          showToast(`이전 작업 "${lastProj.name}"을(를) 복원했습니다`, 1800);
+          return;
+        }
+      }
+    } catch (e) {
+      console.warn('IndexedDB init warning:', e);
+    }
+
+    syncAllUI();
+    renderPaperLayer();
+    renderPhotoLayer();
+    renderGuides();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
